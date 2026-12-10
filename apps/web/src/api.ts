@@ -1,5 +1,7 @@
 import type {
   ExtractionOutcomeDto,
+  SourceRunSummaryDto,
+  SourcesStatusDto,
   ListingDto,
   ListingInput,
   PublicUser,
@@ -125,6 +127,13 @@ export const api = {
     request<{ listing: ListingDto }>(`/admin/listings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
+    }),
+
+  adminSources: () => request<SourcesStatusDto>('/admin/sources'),
+
+  adminRunSources: () =>
+    request<{ ran: boolean; reason: string | null; results: SourceRunSummaryDto[] }>('/admin/sources/run', {
+      method: 'POST',
     }),
 
   adminExtract: (rawText: string, autoPublish = true) =>

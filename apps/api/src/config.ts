@@ -64,6 +64,21 @@ export const config = {
     ttlDays: 7,
   },
   ai: resolveAiConfig(),
+  sources: {
+    /**
+     * Pages checked once a day for new listings (LISTING_SOURCES, comma or newline
+     * separated). Unset means the default below; an empty string turns the check off.
+     */
+    urls: (process.env.LISTING_SOURCES ?? 'https://siham.sa/')
+      .split(/[\s,]+/)
+      .map((url) => url.trim())
+      .filter((url) => /^https?:\/\//i.test(url))
+      .slice(0, 5),
+    cronSecret: process.env.CRON_SECRET ?? '',
+    userAgent: 'TaleaBot/1.0 (student project; daily check; +https://github.com/k-alh/SWE485-Project)',
+    /** Must match the schedule in vercel.json. */
+    scheduleLabel: 'daily at 06:00 (Asia/Riyadh)',
+  },
   seed: {
     adminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@talea.test',
     adminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'admin12345',

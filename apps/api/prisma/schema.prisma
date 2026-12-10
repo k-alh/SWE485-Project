@@ -52,6 +52,8 @@ model Listing {
   eligibilityYears String // comma separated: "3,4,graduate"
   dedupeKey        String   @unique
   isActive         Boolean  @default(true)
+  /// Where the listing was found when the daily source check published it.
+  sourceUrl        String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

@@ -8,6 +8,7 @@ import type {
 } from '@talea/shared';
 import { api } from '../api.js';
 import { ListingForm } from '../components/ListingForm.js';
+import { SourcesPanel } from '../components/SourcesPanel.js';
 import type { ListingFormValues } from '../components/ListingForm.js';
 import { TYPE_LABELS, cityLabel } from '../lib/ar.js';
 import { formatDate } from '../lib/labels.js';
@@ -128,13 +129,19 @@ export function AdminPage() {
   return (
     <>
       <section className="hero hero--compact">
-        <span className="hero__kicker">إضافة فرصة بالذكاء الاصطناعي</span>
-        <h1 className="hero__title">الصق نص الإعلان، ودع الذكاء الاصطناعي يتولّى الباقي.</h1>
+        <span className="hero__kicker">الإضافة بالذكاء الاصطناعي</span>
+        <h1 className="hero__title">فرص جديدة كل يوم، دون إدخال يدوي.</h1>
         <p className="hero__lede">
-          يستخرج الذكاء الاصطناعي المسمى والجهة والمدينة والموعد والسنوات المؤهلة، ثم ينشر الفرصة
-          مباشرة إذا كانت البيانات كاملة وسليمة. أي نص مريب أو حقل ناقص أو تكرار يُحجز لمراجعتك.
+          يفحص الذكاء الاصطناعي المصادر يوميًا وينشر الفرص الجديدة مباشرة. ويمكنك أيضًا لصق أي إعلان
+          ليستخرج بياناته وينشره إذا كانت كاملة وسليمة.
         </p>
       </section>
+
+      <SourcesPanel />
+
+      <h2 className="panel__title" style={{ margin: '0.5rem 0 0.9rem' }}>
+        أو الصق إعلانًا يدويًا
+      </h2>
 
       <div className="admin-grid">
         <section className="panel" aria-labelledby="ingest-title">

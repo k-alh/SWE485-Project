@@ -373,24 +373,50 @@ export function parseModelJson(content: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-async function callChatCompletions(rawText: string, jsonMode: boolean): Promise<Response> {
+async function callChatCompletions(
+  system: string,
+  user: string,
+  jsonMode: boolean,
+  timeoutMs: number,
+): Promise<Response> {
   return fetch(`${config.ai.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${config.ai.apiKey}`,
     },
-    signal: AbortSignal.timeout(config.ai.timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: config.ai.model,
       temperature: 0,
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: `<<<\n${rawText}\n>>>` },
+        { role: 'system', content: system },
+        { role: 'user', content: user },
       ],
     }),
   });
+}
+
+/** One chat-completions call that must come back as a JSON object. */
+export async function chatJson(
+  system: string,
+  user: string,
+  timeoutMs: number = config.ai.timeoutMs,
+): Promise<Record<string, unknown>> {
+  let response = await callChatCompletions(system, user, true, timeoutMs);
+  // Some gateways reject response_format; ask again without it and parse the text.
+  if (response.status === 400 || response.status === 422) {
+    response = await callChatCompletions(system, user, false, timeoutMs);
+  }
+  if (!response.ok) {
+    throw new Error(`AI request failed with status ${response.status}`);
+  }
+
+  const payload = (await response.json()) as ChatCompletionPayload;
+  const content = payload.choices?.[0]?.message?.content;
+  if (!content) throw new Error('AI returned no content');
+  return parseModelJson(content);
 }
 
 /** Turns the model's JSON into the extraction contract. Nothing is back-filled. */
@@ -466,20 +492,8 @@ export function normaliseModelOutput(
 }
 
 async function openAiCompatibleExtract(rawText: string, flagged: string[]): Promise<ExtractionResult> {
-  let response = await callChatCompletions(rawText, true);
-  // Some gateways reject response_format; ask again without it and parse the text.
-  if (response.status === 400 || response.status === 422) {
-    response = await callChatCompletions(rawText, false);
-  }
-  if (!response.ok) {
-    throw new Error(`AI request failed with status ${response.status}`);
-  }
-
-  const payload = (await response.json()) as ChatCompletionPayload;
-  const content = payload.choices?.[0]?.message?.content;
-  if (!content) throw new Error('AI returned no content');
-
-  return normaliseModelOutput(parseModelJson(content), rawText, flagged, `ai:${config.ai.model}`);
+  const parsed = await chatJson(SYSTEM_PROMPT, `<<<\n${rawText}\n>>>`);
+  return normaliseModelOutput(parsed, rawText, flagged, `ai:${config.ai.model}`);
 }
 
 export function aiConfigured(): boolean {

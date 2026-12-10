@@ -77,6 +77,8 @@ The repository deploys as **one Vercel project with two services** (`vercel.json
    | `AI_API_KEY` | your gateway key |
    | `AI_BASE_URL` | `https://ai-gateway.seai-x.com/inference/v1` (optional, this is the default) |
    | `AI_MODEL` | `DeepSeek-V4.1-Flash` (optional, this is the default) |
+   | `CRON_SECRET` | a random string of 16+ characters; protects the daily check |
+   | `LISTING_SOURCES` | `https://siham.sa/` (optional, this is the default; comma separated) |
 
 4. Deploy. The api build applies the schema (`prisma db push`) and seeds demo data only
    when the database is empty, so redeploys never overwrite listings.
@@ -130,3 +132,17 @@ only place that enforces them.
 - The mock extractor is rule-based. It is deterministic and testable, not clever.
 - Deadline status is computed in the client from a date string; the API filters on the
   same function, so the two agree by construction.
+
+## Daily source check
+
+Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
+`/api/cron/sources`. For each page in `LISTING_SOURCES` the API checks `robots.txt`,
+fetches the page once, and asks the AI to list the CO-OP and graduate-programme postings
+on it. A posting with a title, organisation, city, type and an open deadline is published
+immediately with a link back to the original; anything missing, expired, duplicated, or
+from a page containing instruction-like text is skipped and shown on the admin page.
+Only facts are stored and the summary is written by the AI, never copied. Admins can also
+press **فحص الآن** to run it on demand.
+
+Pages that need JavaScript or a login to show their listings (such as ftn.sa) cannot be
+read this way; ask the site for a public page or feed and add that URL instead.

@@ -32,6 +32,7 @@ export function toListingDto(listing: Listing): ListingDto {
     deadline: listing.deadline.toISOString().slice(0, 10),
     eligibilityYears: parseEligibility(listing.eligibilityYears),
     isActive: listing.isActive,
+    sourceUrl: listing.sourceUrl ?? null,
     createdAt: listing.createdAt.toISOString(),
     updatedAt: listing.updatedAt.toISOString(),
   };

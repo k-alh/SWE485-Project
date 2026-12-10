@@ -19,11 +19,23 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": { "service": "api" }
+      "destination": {
+        "service": "api"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": { "service": "web" }
+      "destination": {
+        "service": "web"
+      }
     }
-  ]
+  ],
+  "schedules": {
+    "daily-source-check": {
+      "schedule": "0 6 * * *",
+      "timezone": "Asia/Riyadh",
+      "path": "/api/cron/sources",
+      "requestMethod": "GET"
+    }
+  }
 }

@@ -175,6 +175,15 @@ export function ListingPage() {
             <span>{TYPE_LABELS[listing.type]}</span>
           </div>
 
+          {listing.sourceUrl && (
+            <div className="side-panel__row">
+              <span className="side-panel__label">المصدر</span>
+              <a href={listing.sourceUrl} target="_blank" rel="noopener noreferrer" className="ltr">
+                {new URL(listing.sourceUrl).host} ↗
+              </a>
+            </div>
+          )}
+
           {canTrack && (
             <div className="side-panel__action">
               {tracked ? (

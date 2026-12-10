@@ -19,6 +19,7 @@ Test names are the `it(...)` titles, so `npm test` output maps straight back her
 | FR-8 Edit and archive | `apps/api/src/routes/admin.ts:92`; archived rows filtered unless `includeArchived` | API: *filters by type and hides archived listings from students* |
 | FR-9 AI extraction, auto-publish or hold | `apps/api/src/services/extractor.ts` (OpenAI-compatible + offline providers), `apps/api/src/routes/admin.ts` (`holdReasonsFor`), `apps/web/src/pages/AdminPage.tsx` | API: *extracts structured fields from pasted text*, *treats instruction-like text as data and flags it*, *reports fields it could not find instead of inventing them*, *publishes a clean extraction straight to the catalogue*, *holds a repeat paste as a duplicate*, *holds an extraction for review when auto-publish is turned off*, *never auto-publishes a posting whose deadline has passed*, *reads Arabic labels and Arabic city names*; provider: `test/ai-provider.test.ts` |
 | FR-10 Roles enforced server-side | `apps/api/src/auth.ts` `requireUser` / `requireAdmin`, used by every admin route and every tracker route | API: *refuses admin writes from a student session*, *is not available to students*, *hides other students entries* |
+| FR-11 Daily source check | `apps/api/src/services/sources.ts`, `apps/api/src/routes/sources.ts`, `vercel.json` (`schedules`), `apps/web/src/components/SourcesPanel.tsx` | API: `test/sources.test.ts` (cron auth, publish + link back, skips, idempotent rerun, injection, robots.txt, off-site links, admin-only) |
 
 ## Non-functional requirements
 

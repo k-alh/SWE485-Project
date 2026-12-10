@@ -24,6 +24,8 @@ export interface ListingDto {
   deadline: string;
   eligibilityYears: AcademicYear[];
   isActive: boolean;
+  /** Original posting, for listings published by the daily source check. */
+  sourceUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -96,6 +98,37 @@ export interface ExtractionOutcomeDto {
   holdReasons: ExtractionHoldReason[];
   /** Set for a duplicate hold: the listing that already exists. */
   existingListingId: string | null;
+}
+
+/** One listing the daily source check found, and what happened to it. */
+export interface SourceItemDto {
+  id: string;
+  source: string;
+  title: string;
+  organisation: string;
+  /** published, or skipped with the reasons (duplicate, missing, flagged, closed, invalid). */
+  outcome: 'published' | 'skipped';
+  reasons: ExtractionHoldReason[];
+  listingId: string | null;
+  sourceUrl: string | null;
+  at: string;
+}
+
+export interface SourceRunSummaryDto {
+  source: string;
+  ok: boolean;
+  /** Why the page could not be read, when ok is false. */
+  error: string | null;
+  found: number;
+  published: number;
+  skipped: number;
+}
+
+export interface SourcesStatusDto {
+  sources: string[];
+  aiConfigured: boolean;
+  schedule: string;
+  recent: SourceItemDto[];
 }
 
 export interface ApiErrorBody {

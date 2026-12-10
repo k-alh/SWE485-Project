@@ -10,7 +10,7 @@ gets recorded in `docs/trade-offs.md` first.
 | Ceiling | Limit | Current |
 | --- | --- | --- |
 | Screens | 6 | 5 |
-| API endpoints | 12 | 12 |
+| API endpoints | 15 | 15 |
 | Database tables | 8 | 6 |
 | Roles | 2 | 2 |
 | Deploy targets | 1 | 1 (Vercel, two services) |
@@ -19,7 +19,9 @@ gets recorded in `docs/trade-offs.md` first.
 
 Not built, not planned, not "nice to have later" in this course:
 
-- scraping job boards or company sites
+- scraping beyond the configured daily sources: one public page per source, once a day,
+  honouring `robots.txt`, keeping facts only and linking back (ADR 0005)
+- logging in to, or calling private APIs of, any source site
 - applying to opportunities from inside Talea
 - CV or document uploads
 - email, SMS or push notifications
