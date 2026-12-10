@@ -3,6 +3,7 @@ import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { api } from '../api.js';
 import { ListingCard } from '../components/ListingCard.js';
+import { SearchIcon } from '../components/Icons.js';
 import { cityLabel, countLabel } from '../lib/ar.js';
 
 const CITIES = [
@@ -77,85 +78,56 @@ export function CataloguePage() {
 
   return (
     <>
-      <section className="hero">
-        <span className="hero__kicker">التدريب التعاوني وبرامج تطوير الخريجين</span>
-        <h1 className="hero__title">كل فرص التدريب التعاوني في مكان واحد.</h1>
+      <section className="hero hero--home">
+        <span className="hero__kicker">تُحدَّث يوميًا من المصادر الرسمية</span>
+        <h1 className="hero__title">
+          كل فرص التدريب التعاوني <span className="hero__accent">في مكان واحد</span>
+        </h1>
         <p className="hero__lede">
-          جهات تستقبل متدربي التدريب التعاوني، مع المدينة وآخر موعد ورابط التقديم الرسمي لكل جهة —
-          تُحدَّث يوميًا، ودون الحاجة إلى حساب.
+          جهات تستقبل متدربي التدريب التعاوني وبرامج تطوير الخريجين، مع المدينة وآخر موعد ورابط
+          التقديم الرسمي لكل جهة، ودون الحاجة إلى حساب.
         </p>
 
+        <div className="hero-search" role="search">
+          <SearchIcon size={20} />
+          <label className="visually-hidden" htmlFor="search">
+            بحث
+          </label>
+          <input
+            id="search"
+            type="search"
+            placeholder="ابحث باسم الجهة أو البرنامج أو المدينة"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+
+        {status === 'ready' && items.length > 0 && (
+          <section className="stats stats--inline" aria-label="ملخص">
+            <div className="stat">
+              <span className="stat__value">{items.length}</span>
+              <span className="stat__label">فرصة معروضة</span>
+            </div>
+            <div className="stat">
+              <span className="stat__value">
+                {items.filter((item) => listingStatus(item) === 'closing_soon').length}
+              </span>
+              <span className="stat__label">تُغلق خلال أيام</span>
+            </div>
+            <div className="stat">
+              <span className="stat__value">{new Set(items.map((item) => item.organisation)).size}</span>
+              <span className="stat__label">جهة</span>
+            </div>
+          </section>
+        )}
       </section>
 
-      {status === 'ready' && items.length > 0 && (
-        <section className="stats" aria-label="ملخص">
-          <div className="stat">
-            <span className="stat__value">{items.length}</span>
-            <span className="stat__label">فرصة معروضة</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">
-              {items.filter((item) => listingStatus(item) === 'closing_soon').length}
-            </span>
-            <span className="stat__label">تُغلق خلال أيام</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{new Set(items.map((item) => item.organisation)).size}</span>
-            <span className="stat__label">جهة</span>
-          </div>
-        </section>
-      )}
-
-      <section className="filters" aria-label="تصفية الفرص">
-        <div className="filters__row">
-          <div className="search">
-            <label className="field__label" htmlFor="search">
-              بحث
-            </label>
-            <input
-              id="search"
-              className="input"
-              type="search"
-              placeholder="المسمى أو الجهة أو المدينة"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-
-          <div className="filters__field">
-            <label className="field__label" htmlFor="type-filter">
-              النوع
-            </label>
-            <select
-              id="type-filter"
-              className="select"
-              value={type}
-              onChange={(event) => setType(event.target.value as TypeFilter)}
-            >
-              <option value="">كل الأنواع</option>
-              <option value="coop">تدريب تعاوني</option>
-              <option value="gdp">برنامج تطوير الخريجين</option>
-            </select>
-          </div>
-
-          <div className="filters__field">
-            <label className="field__label" htmlFor="city-filter">
-              المدينة
-            </label>
-            <select
-              id="city-filter"
-              className="select"
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-            >
-              <option value="">كل المدن</option>
-              {CITIES.map((option) => (
-                <option key={option} value={option}>
-                  {cityLabel(option)}
-                </option>
-              ))}
-            </select>
-          </div>
+      <div className="listing-head">
+        <div>
+          <h2>الفرص المتاحة</h2>
+          <p className="results-line" style={{ margin: 0 }}>
+            {status === 'ready' ? countLabel(items.length, 'فرصة واحدة', 'فرصتان', 'فرص', 'فرصة') : 'جارٍ التحميل'}
+          </p>
         </div>
 
         <div className="chips" role="group" aria-label="حالة الموعد النهائي">
@@ -171,13 +143,40 @@ export function CataloguePage() {
             </button>
           ))}
         </div>
-      </section>
-
-      <div className="results-line">
-        <span>
-          {status === 'ready' ? countLabel(items.length, 'فرصة واحدة', 'فرصتان', 'فرص', 'فرصة') : 'جارٍ التحميل'}
-        </span>
       </div>
+
+      <section className="filter-bar" aria-label="تصفية الفرص">
+        <label className="filter-pill" htmlFor="type-filter">
+          النوع
+          <select
+            id="type-filter"
+            className="select"
+            value={type}
+            onChange={(event) => setType(event.target.value as TypeFilter)}
+          >
+            <option value="">كل الأنواع</option>
+            <option value="coop">تدريب تعاوني</option>
+            <option value="gdp">برنامج تطوير الخريجين</option>
+          </select>
+        </label>
+
+        <label className="filter-pill" htmlFor="city-filter">
+          المدينة
+          <select
+            id="city-filter"
+            className="select"
+            value={city}
+            onChange={(event) => setCity(event.target.value)}
+          >
+            <option value="">كل المدن</option>
+            {CITIES.map((option) => (
+              <option key={option} value={option}>
+                {cityLabel(option)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
 
       {status === 'loading' && <p className="loading">جارٍ تحميل الفرص…</p>}
 

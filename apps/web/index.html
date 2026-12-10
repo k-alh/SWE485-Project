@@ -4,15 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="طليعة — ابحث عن فرص التدريب التعاوني وبرامج تطوير الخريجين وتابع طلباتك في مكان واحد." />
-    <meta name="theme-color" content="#0d121c" />
+    <meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d121c" media="(prefers-color-scheme: dark)" />
     <title>طليعة — فرص التدريب التعاوني وتطوير الخريجين</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/talea-mark.svg" />
     <link rel="icon" type="image/png" sizes="64x64" href="/brand/talea-mark-64.png" />
     <link rel="apple-touch-icon" href="/brand/talea-mark-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
     />
     <script>
       (function () {
@@ -22,8 +24,8 @@
         } catch (error) {
           stored = null;
         }
-        // Dark by default, like the reference design; a saved choice wins.
-        document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
+        // Light (cream) by default; a saved choice wins.
+        document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
       })();
     </script>
   </head>

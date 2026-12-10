@@ -39,6 +39,21 @@ export function cityLabel(city: string): string {
   return CITY_LABELS[city.trim().toLowerCase()] ?? city;
 }
 
+/** Generic leading words that would make every monogram look the same. */
+const ORG_PREFIXES = /^(?:(?:شركة|مجموعة|هيئة|مركز|مدينة|وزارة|بنك)\s+|الهيئة السعودية\s+لل)/;
+
+/**
+ * One letter that stands in for an organisation's logo when it has none:
+ * the first letter after a generic prefix such as «شركة» or «مجموعة».
+ */
+export function orgInitial(organisation: string): string {
+  const name = organisation.trim();
+  const rest = name.replace(ORG_PREFIXES, '').trim();
+  const source = rest || name;
+  const letter = Array.from(source).find((char) => /[\p{L}\p{N}]/u.test(char));
+  return letter ? letter.toUpperCase() : '•';
+}
+
 /** Arabic counting for days: 1 يوم، 2 يومان، 3–10 أيام، 11+ يومًا. */
 export function daysLabel(days: number): string {
   if (days === 1) return 'يوم واحد';
