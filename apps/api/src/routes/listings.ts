@@ -6,6 +6,27 @@ import { prisma } from '../db.js';
 import { notFound } from '../errors.js';
 import { toListingDto } from '../services/listings.js';
 
+const ARABIC_CITY_NAMES: Record<string, string> = {
+  الرياض: 'Riyadh',
+  جدة: 'Jeddah',
+  الدمام: 'Dammam',
+  الخبر: 'Khobar',
+  الظهران: 'Dhahran',
+  'مكة المكرمة': 'Makkah',
+  مكة: 'Makkah',
+  'المدينة المنورة': 'Madinah',
+  المدينة: 'Madinah',
+  أبها: 'Abha',
+  تبوك: 'Tabuk',
+  حائل: 'Hail',
+  بريدة: 'Buraidah',
+  الجبيل: 'Jubail',
+  ينبع: 'Yanbu',
+  العلا: 'AlUla',
+  نيوم: 'NEOM',
+  القصيم: 'Qassim',
+};
+
 export async function listingRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/listings', async (request) => {
     const query = listingQuerySchema.parse(request.query);
@@ -15,14 +36,17 @@ export async function listingRoutes(app: FastifyInstance): Promise<void> {
     const where: Prisma.ListingWhereInput = {};
     if (!includeArchived) where.isActive = true;
     if (query.type) where.type = query.type;
-    if (query.city) where.city = { contains: query.city };
+    if (query.city) where.city = { contains: query.city, mode: 'insensitive' };
     if (query.q) {
-      where.OR = [
-        { title: { contains: query.q } },
-        { organisation: { contains: query.q } },
-        { description: { contains: query.q } },
-        { city: { contains: query.q } },
-      ];
+      // The interface is Arabic while seeded cities are stored in English, so an
+      // Arabic city name also matches its English spelling.
+      const terms = [query.q, ...(ARABIC_CITY_NAMES[query.q.trim()] ? [ARABIC_CITY_NAMES[query.q.trim()]!] : [])];
+      where.OR = terms.flatMap((term) => [
+        { title: { contains: term, mode: 'insensitive' as const } },
+        { organisation: { contains: term, mode: 'insensitive' as const } },
+        { description: { contains: term, mode: 'insensitive' as const } },
+        { city: { contains: term, mode: 'insensitive' as const } },
+      ]);
     }
 
     const rows = await prisma.listing.findMany({ where });

@@ -1,13 +1,17 @@
 // Talea data model — 6 tables, inside the 8-table ceiling.
-// SQLite stores no native enums, so constrained values are validated by zod in
-// @talea/shared before they reach the database.
+// Constrained values (role, type, status) are plain strings validated by zod in
+// @talea/shared before they reach the database, so the schema stays portable.
+//
+// PostgreSQL (Neon on Vercel). The client uses the engine-free query compiler and
+// the `pg` driver adapter, so no native Prisma engine ships in the serverless bundle.
 
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

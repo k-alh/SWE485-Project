@@ -191,6 +191,20 @@ async function upsertUser(input: {
 }
 
 async function main(): Promise<void> {
+  // On deploy the seed only fills an empty database, so admin edits and AI-published
+  // listings are never overwritten by a redeploy.
+  if (process.env.SEED_IF_EMPTY === '1' && (await prisma.listing.count()) > 0) {
+    console.log('Seed skipped: the database already has listings.');
+    return;
+  }
+
+  // A hosted deployment must not create an admin with the password printed in the README.
+  if (process.env.VERCEL && !process.env.SEED_ADMIN_PASSWORD) {
+    throw new Error(
+      'Set SEED_ADMIN_PASSWORD (and optionally SEED_ADMIN_EMAIL) in the Vercel project settings before the first deploy.',
+    );
+  }
+
   await upsertUser({
     email: config.seed.adminEmail,
     password: config.seed.adminPassword,
@@ -238,8 +252,13 @@ async function main(): Promise<void> {
     listings: await prisma.listing.count(),
   };
   console.log(`Seed complete: ${counts.users} users, ${counts.listings} listings.`);
-  console.log(`Admin:   ${config.seed.adminEmail} / ${config.seed.adminPassword}`);
-  console.log(`Student: ${config.seed.studentEmail} / ${config.seed.studentPassword}`);
+  if (process.env.VERCEL) {
+    // Build logs are visible to the whole team: never print passwords there.
+    console.log(`Admin: ${config.seed.adminEmail} · Student: ${config.seed.studentEmail}`);
+  } else {
+    console.log(`Admin:   ${config.seed.adminEmail} / ${config.seed.adminPassword}`);
+    console.log(`Student: ${config.seed.studentEmail} / ${config.seed.studentPassword}`);
+  }
 }
 
 main()

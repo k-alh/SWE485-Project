@@ -10,6 +10,12 @@ the rest live here.
 **Accepted cost:** one writer at a time, no managed backups, and a migration to a real
 database before more than a handful of concurrent users. Prisma keeps the schema portable,
 but the move is still a piece of work.
+
+**Revisited (2026-12-10):** moving to Vercel, where a function's filesystem is not kept
+between requests, made SQLite unusable for production. The schema moved to PostgreSQL
+(Neon) unchanged apart from the provider, and the client now uses Prisma's engine-free
+query compiler with the `pg` adapter so no native engine ships in the serverless bundle.
+Cost: tests need a Postgres instance (a service container in CI).
 **Why:** the project has one deploy target and no operations budget. A single file that
 `npm run setup` creates is worth more than a connection string nobody can provision.
 **Serves:** RULES scope ceilings, NFR-6.
