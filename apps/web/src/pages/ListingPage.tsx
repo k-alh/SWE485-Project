@@ -5,7 +5,6 @@ import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
 import { TYPE_LABELS, cityLabel, formatDate } from '../lib/ar.js';
-import { organisationProfile } from '../lib/organisations.js';
 
 export function ListingPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,9 +62,7 @@ export function ListingPage() {
     );
   }
 
-  const organisation = organisationProfile(listing.organisation);
-  const logo = organisation?.logo ?? listing.logoUrl;
-  const website = organisation?.website ?? null;
+  const logo = listing.logoUrl;
   const closed = listingStatus(listing) === 'closed';
 
   return (
@@ -76,31 +73,10 @@ export function ListingPage() {
 
       <article className="detail">
         <header className="detail__head">
-          {website ? (
-            <a
-              className="detail__org detail__org--link"
-              href={website}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${listing.organisation} — الموقع الرسمي، يفتح في نافذة جديدة`}
-            >
-              {logo && <img className="detail__logo" src={logo} alt="" width={46} height={46} decoding="async" />}
-              <span className="detail__org-text">
-                <span dir="auto">{listing.organisation}</span>
-                <span className="detail__org-cta">
-                  زيارة الموقع الرسمي{' '}
-                  <span className="detail__org-arrow" aria-hidden="true">
-                    ↖
-                  </span>
-                </span>
-              </span>
-            </a>
-          ) : (
-            <p className="detail__org detail__org--link">
-              {logo && <img className="detail__logo" src={logo} alt="" width={46} height={46} decoding="async" />}
-              <span dir="auto">{listing.organisation}</span>
-            </p>
-          )}
+          <p className="detail__org detail__org--link">
+            {logo && <img className="detail__logo" src={logo} alt="" width={46} height={46} decoding="async" />}
+            <span dir="auto">{listing.organisation}</span>
+          </p>
           <h1 className="detail__title" dir="auto">
             {listing.title}
           </h1>

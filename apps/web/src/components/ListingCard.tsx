@@ -3,11 +3,10 @@ import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { DeadlinePill } from './DeadlinePill.js';
 import { TYPE_LABELS, cityLabel } from '../lib/ar.js';
-import { organisationProfile } from '../lib/organisations.js';
 
 export function ListingCard({ listing }: { listing: ListingDto }) {
   const closed = listingStatus(listing) === 'closed';
-  const logo = organisationProfile(listing.organisation)?.logo ?? listing.logoUrl;
+  const logo = listing.logoUrl;
 
   return (
     <article className={`card${closed ? ' card--closed' : ''}`}>

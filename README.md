@@ -41,10 +41,11 @@ npm run setup                     # prisma db push + seed
 npm run dev                       # API :3000, web :5173
 ```
 
-`npm run setup` creates the schema and, locally only, seeds 14 invented demo listings plus
-the development admin (`admin@talea.test` / `admin12345`, sign in from the footer link).
-On Vercel the seed creates only the admin, from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`;
-the public site shows real imported listings only.
+`npm run setup` creates the schema and the development admin (`admin@talea.test` /
+`admin12345`, sign in from the footer link). There are no demo listings: run
+`npm run import -w @talea/api`, or press **فحص الآن** on the admin page, to import from
+`LISTING_SOURCES`. On Vercel the admin comes from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`
+and every deploy runs the import once, so the site is never empty.
 
 ### Environment
 
@@ -86,7 +87,7 @@ The repository deploys as **one Vercel project with two services** (`vercel.json
 | `npm test` | Shared domain tests + API integration tests |
 | `npm run test:e2e` | Playwright browser tests (needs `npx playwright install chromium`) |
 | `npm run db:push` | Applies the Prisma schema |
-| `npm run db:seed` | Reseeds synthetic listings and demo accounts |
+| `npm run db:seed` | Creates the admin account if it is missing |
 | `npm run db:reset` | Drops, recreates and reseeds the database |
 
 ## How it is put together

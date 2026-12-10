@@ -18,7 +18,8 @@ login only.
   their tables (`TrackerEntry`, `StatusEvent`), `User.academicYear` and
   `Listing.eligibilityYears`.
 - Sign-in accepts admin accounts only; any other account gets the generic 401.
-- On Vercel the seed creates only the admin; invented demo listings exist only locally.
+- The seed creates only the admin; there are no invented demo listings anywhere. Each
+  deploy runs the source import once so a new deployment is not empty.
 
 ## Consequences
 

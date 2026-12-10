@@ -27,7 +27,7 @@ Not built, not planned, not "nice to have later" in this course:
 - CV or document uploads
 - email, SMS or push notifications
 - a recommendation or ranking algorithm
-- real student or company data — the database is synthetic
+- storing anything about students or visitors
 
 If a feature request needs one of these, the answer is no, and the reason goes in
 `docs/trade-offs.md`.
@@ -89,8 +89,7 @@ branch: the relevant `specs/*/SPEC.md`, `docs/requirements.md`, and
 
 ## 9. Data
 
-Seeded demo listings are synthetic (real companies, invented postings). Imported CO-OP
-listings are real and public: organisation, logo, city, deadline, registration state, the
+There are no seeded or invented listings. Imported CO-OP listings are real and public: organisation, logo, city, deadline, registration state, the
 organisation's official application link and a short description, refreshed daily
 (ADR 0006). No student, application or personal record from any source is stored, and
 nothing shown to students links back to the directory a listing was read from.

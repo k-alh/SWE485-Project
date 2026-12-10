@@ -14,7 +14,8 @@
     "db:seed": "tsx src/seed.ts",
     "db:reset": "prisma db push --force-reset --skip-generate && tsx src/seed.ts",
     "db:studio": "prisma studio",
-    "db:deploy": "node scripts/deploy-db.mjs"
+    "db:deploy": "node scripts/deploy-db.mjs",
+    "import": "tsx src/import-now.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.1",
