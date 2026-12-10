@@ -1,18 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AcademicYear, PublicUser } from '@talea/shared';
+import type { PublicUser } from '@talea/shared';
 import { api } from './api.js';
 
 interface AuthContextValue {
   user: PublicUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (input: {
-    name: string;
-    email: string;
-    password: string;
-    academicYear: AcademicYear;
-  }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -45,22 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
   }, []);
 
-  const register = useCallback(
-    async (input: { name: string; email: string; password: string; academicYear: AcademicYear }) => {
-      const result = await api.register(input);
-      setUser(result.user);
-    },
-    [],
-  );
-
   const logout = useCallback(async () => {
     await api.logout();
     setUser(null);
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, logout }),
+    [user, loading, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

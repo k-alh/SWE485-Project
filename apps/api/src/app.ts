@@ -8,7 +8,7 @@ import { HttpError, domainErrorToHttp } from './errors.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { listingRoutes } from './routes/listings.js';
-import { trackerRoutes } from './routes/tracker.js';
+import { sourceRoutes } from './routes/sources.js';
 
 export interface BuildAppOptions {
   logger?: boolean;
@@ -63,8 +63,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(authRoutes);
   await app.register(listingRoutes);
-  await app.register(trackerRoutes);
   await app.register(adminRoutes);
+  await app.register(sourceRoutes);
 
   return app;
 }

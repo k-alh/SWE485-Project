@@ -14,55 +14,66 @@ export function Layout() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
-        Skip to content
+        انتقل إلى المحتوى
       </a>
+
+      <div className="announce">
+        <div className="announce__inner">
+          <svg
+            className="announce__icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          <span>نموذج أولي أكاديمي لمقرر SWE485 — تحقّق دائمًا من التفاصيل في صفحة التقديم الرسمية</span>
+        </div>
+      </div>
 
       <header className="topbar">
         <div className="topbar__inner">
-          <Link to="/" className="wordmark" aria-label="Talea — home">
+          <Link to="/" className="wordmark" aria-label="طليعة — الصفحة الرئيسية">
             <img
-              className="wordmark__logo wordmark__logo--light"
-              src="/brand/talea-lockup-light.png"
+              className="wordmark__mark"
+              src="/brand/talea-mark-64.png"
               alt=""
-              width={127}
-              height={34}
+              width={30}
+              height={30}
               decoding="async"
             />
-            <img
-              className="wordmark__logo wordmark__logo--dark"
-              src="/brand/talea-lockup-dark.png"
-              alt=""
-              width={127}
-              height={34}
-              decoding="async"
-            />
+            <span>طليعة</span>
           </Link>
 
-          <nav className="nav" aria-label="Main">
+          <nav className="nav" aria-label="القائمة الرئيسية">
             <NavLink to="/" end>
-              Catalogue
+              الفرص
             </NavLink>
-            {user?.role === 'admin' && <NavLink to="/admin/listings">Listings</NavLink>}
-            {user && user.role !== 'admin' && <NavLink to="/tracker">My tracker</NavLink>}
-            {user?.role === 'admin' && <NavLink to="/admin" end>Add Listing</NavLink>}
+            {user?.role === 'admin' && (
+              <NavLink to="/admin" end>
+                إضافة بالذكاء الاصطناعي
+              </NavLink>
+            )}
+            {user?.role === 'admin' && <NavLink to="/admin/listings">إدارة الفرص</NavLink>}
           </nav>
 
           <div className="topbar__account">
             <ThemeToggle />
-            {user ? (
+            {user && (
               <>
                 <span className="account-chip" title={user.email}>
                   {user.name}
-                  <span className="account-chip__role">{user.role}</span>
+                  <span className="account-chip__role">مشرف</span>
                 </span>
                 <button type="button" className="btn btn--ghost btn--small" onClick={handleLogout}>
-                  Sign out
+                  تسجيل الخروج
                 </button>
               </>
-            ) : (
-              <Link className="btn btn--primary btn--small" to="/login">
-                Sign in
-              </Link>
             )}
           </div>
         </div>
@@ -73,10 +84,23 @@ export function Layout() {
       </main>
 
       <footer className="footer">
-        <p>
-          Talea is a coursework prototype. Listings are synthetic; nothing here is a real
-          opportunity and no applications are submitted.
-        </p>
+        <div className="footer__inner">
+          <p>
+            طليعة نموذج أولي لمشروع دراسي. تُحدَّث فرص التدريب التعاوني يوميًا من مصادر عامة، ولا
+            يتم تقديم أي طلبات من خلال المنصة — التقديم يكون عبر صفحة الجهة الرسمية.
+          </p>
+          <p>
+            © {new Date().getFullYear()} طليعة
+            {!user && (
+              <>
+                {' · '}
+                <Link className="footer__link" to="/login">
+                  دخول المشرف
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
       </footer>
     </div>
   );

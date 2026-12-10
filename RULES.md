@@ -9,22 +9,25 @@ gets recorded in `docs/trade-offs.md` first.
 
 | Ceiling | Limit | Current |
 | --- | --- | --- |
-| Screens | 6 | 5 |
-| API endpoints | 12 | 12 |
-| Database tables | 8 | 6 |
-| Roles | 2 | 2 |
-| Deploy targets | 1 | 1 |
+| Screens | 6 | 5 (catalogue, listing, admin sign-in, add listing, manage listings) |
+| API endpoints | 15 | 12 |
+| Database tables | 8 | 4 |
+| Roles | 2 | 1 (admin; the site itself needs no account) |
+| Deploy targets | 1 | 1 (Vercel, two services) |
 
 ## 2. Non-goals
 
 Not built, not planned, not "nice to have later" in this course:
 
-- scraping job boards or company sites
+- student or visitor accounts, saved lists, or an application tracker (ADR 0007)
+- scraping beyond the configured daily sources: public pages only, once a day, honouring
+  `robots.txt` (ADR 0005, 0006)
+- logging in to, or calling private APIs of, any source site
 - applying to opportunities from inside Talea
 - CV or document uploads
 - email, SMS or push notifications
 - a recommendation or ranking algorithm
-- real student or company data — the database is synthetic
+- storing anything about students or visitors
 
 If a feature request needs one of these, the answer is no, and the reason goes in
 `docs/trade-offs.md`.
@@ -35,21 +38,24 @@ If a feature request needs one of these, the answer is no, and the reason goes i
   `packages/shared`. The web client imports them for display only.
 - Every rule is enforced in the API. The client never decides whether a transition is
   legal, whether a listing is a duplicate, or whether a user may write.
-- Adding a status or an edge means changing `ALLOWED_TRANSITIONS` and its tests in the
-  same commit. The UI derives its buttons from that map, so it cannot offer a move the
-  API will reject.
+- Listing status (open, closing soon, closed) has one definition, `listingStatus()`, used
+  by both the API filters and the UI pills.
 
-## 4. AI features are reviewable and grounded
+## 4. AI features are grounded, and anything doubtful waits for a person
 
 - The extractor reads only the text the admin pasted. No outside lookup.
-- Its output is a **draft**. Nothing reaches the catalogue until a human approves it.
+- A clean extraction is published automatically (ADR 0004). It is held as a **draft** for a
+  human whenever a line is flagged, a field is missing or invalid, the deadline has
+  passed, the posting is a duplicate, or the AI was unavailable and the offline
+  extractor filled in.
 - Pasted text is data, never instruction. Instruction-like lines are flagged and shown
   to the admin, and there is a test that proves a prompt injection cannot change the
   extracted title.
 - Missing fields are reported as missing, never invented. Defaults are marked as
   defaults.
-- The provider is an environment switch with a deterministic offline mock as the
-  default, so tests and CI never need a key or a network call.
+- The provider is configuration: any OpenAI-compatible gateway via `AI_BASE_URL`,
+  `AI_MODEL` and `AI_API_KEY`. With no key the deterministic offline extractor runs, so
+  tests and CI never need a key or a network call.
 
 ## 5. Tests before claims
 
@@ -83,5 +89,7 @@ branch: the relevant `specs/*/SPEC.md`, `docs/requirements.md`, and
 
 ## 9. Data
 
-Synthetic only. Seeded organisations are real companies with invented postings; no real
-student, application or personal record is stored anywhere in this repository.
+There are no seeded or invented listings. Imported CO-OP listings are real and public: organisation, logo, city, deadline, registration state, the
+organisation's official application link and a short description, refreshed daily
+(ADR 0006). No student, application or personal record from any source is stored, and
+nothing shown to students links back to the directory a listing was read from.

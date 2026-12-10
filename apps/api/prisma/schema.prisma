@@ -1,13 +1,17 @@
-// Talea data model — 6 tables, inside the 8-table ceiling.
-// SQLite stores no native enums, so constrained values are validated by zod in
-// @talea/shared before they reach the database.
+// Talea data model — 4 tables. The site is public; only admins have accounts.
+// Constrained values (role, type, status) are plain strings validated by zod in
+// @talea/shared before they reach the database, so the schema stays portable.
+//
+// PostgreSQL (Neon on Vercel). The client uses the engine-free query compiler and
+// the `pg` driver adapter, so no native Prisma engine ships in the serverless bundle.
 
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -16,12 +20,10 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  role         String   @default("student") // student | admin
-  academicYear String? // "3" | "4" | "5" | "graduate"
+  role         String   @default("admin") // admin is the only role
   createdAt    DateTime @default(now())
 
   sessions Session[]
-  tracker  TrackerEntry[]
   drafts   AiExtractionDraft[]
 }
 
@@ -44,47 +46,27 @@ model Listing {
   type             String // coop | gdp
   city             String
   description      String
-  deadline         DateTime
-  eligibilityYears String // comma separated: "3,4,graduate"
+  deadline         DateTime? // null: open, no stated deadline
   dedupeKey        String   @unique
   isActive         Boolean  @default(true)
+  /// Closed by the organisation, even when no closing date is known.
+  registrationClosed Boolean @default(false)
+  /// The organisation's own application page.
+  applyUrl         String?
+  /// Logo image for imported organisations (served by /api/listings/:id/logo).
+  logoData         Bytes?
+  logoType         String?
+  /// Page the daily source check read this listing from (internal only).
+  sourceUrl        String?
+  /// Stable id of the listing at its source, so daily runs update instead of duplicating.
+  sourceKey        String?  @unique
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  trackerEntries TrackerEntry[]
 
   @@index([type])
   @@index([city])
   @@index([deadline])
-}
-
-model TrackerEntry {
-  id        String   @id @default(cuid())
-  userId    String
-  listingId String
-  status    String // saved | applied | interview | offer | rejected
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  listing Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  events  StatusEvent[]
-
-  @@unique([userId, listingId])
-  @@index([userId])
-}
-
-model StatusEvent {
-  id         String   @id @default(cuid())
-  entryId    String
-  fromStatus String?
-  toStatus   String
-  note       String?
-  at         DateTime @default(now())
-
-  entry TrackerEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-
-  @@index([entryId])
 }
 
 model AiExtractionDraft {

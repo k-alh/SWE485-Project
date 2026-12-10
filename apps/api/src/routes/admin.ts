@@ -3,19 +3,19 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import {
   buildDedupeKey,
+  deadlineStatus,
   extractionRequestSchema,
   listingInputSchema,
   listingPatchSchema,
 } from '@talea/shared';
-import type { AcademicYear } from '@talea/shared';
+import type { ExtractionHoldReason, ExtractionOutcomeDto } from '@talea/shared';
 import { requireAdmin } from '../auth.js';
 import { prisma } from '../db.js';
 import { conflict, notFound } from '../errors.js';
-import { extractListing } from '../services/extractor.js';
+import { FALLBACK_PROVIDER, extractListing } from '../services/extractor.js';
 import type { ExtractionResult } from '../services/extractor.js';
 import {
   deadlineToDate,
-  serializeEligibility,
   toListingDto,
 } from '../services/listings.js';
 
@@ -38,9 +38,9 @@ async function duplicateConflict(key: string) {
 }
 
 function toDraftDto(
-  draft: { id: string; rawText: string; provider: string; extractedJson: string; createdAt: Date },
+  draft: { id: string; rawText: string; provider: string; status: string; createdAt: Date },
   result: ExtractionResult,
-) {
+): ExtractionOutcomeDto['draft'] {
   return {
     id: draft.id,
     rawText: draft.rawText,
@@ -48,8 +48,27 @@ function toDraftDto(
     fields: result.fields,
     missing: result.missing,
     flaggedInstructions: result.flaggedInstructions,
+    status: draft.status as ExtractionOutcomeDto['draft']['status'],
     createdAt: draft.createdAt.toISOString(),
   };
+}
+
+/**
+ * Decides whether an extraction can go live without a person. Anything a human
+ * should look at — injected instructions, a gap, a validation failure, a past
+ * deadline, an AI outage — holds it as a draft instead.
+ */
+function holdReasonsFor(result: ExtractionResult, autoPublish: boolean): ExtractionHoldReason[] {
+  const reasons: ExtractionHoldReason[] = [];
+  if (!autoPublish) reasons.push('manual');
+  if (result.provider === FALLBACK_PROVIDER) reasons.push('ai_unavailable');
+  if (result.flaggedInstructions.length > 0) reasons.push('flagged');
+  if (result.missing.length > 0) reasons.push('missing');
+  if (!listingInputSchema.safeParse(result.fields).success) reasons.push('invalid');
+  if (result.fields.deadline && deadlineStatus(result.fields.deadline) === 'closed') {
+    reasons.push('closed');
+  }
+  return reasons;
 }
 
 export async function adminRoutes(app: FastifyInstance): Promise<void> {
@@ -69,7 +88,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           city: input.city,
           description: input.description,
           deadline,
-          eligibilityYears: serializeEligibility(input.eligibilityYears as AcademicYear[]),
           dedupeKey: key,
           isActive: input.isActive ?? true,
         },
@@ -99,7 +117,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
     const title = patch.title ?? existing.title;
     const organisation = patch.organisation ?? existing.organisation;
-    const deadline = patch.deadline ? deadlineToDate(patch.deadline) : existing.deadline;
+    const deadline = patch.deadline !== undefined ? deadlineToDate(patch.deadline) : existing.deadline;
     const key = buildDedupeKey(organisation, title, deadline);
 
     try {
@@ -113,9 +131,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           type: patch.type ?? existing.type,
           city: patch.city ?? existing.city,
           description: patch.description ?? existing.description,
-          eligibilityYears: patch.eligibilityYears
-            ? serializeEligibility(patch.eligibilityYears as AcademicYear[])
-            : existing.eligibilityYears,
           isActive: patch.isActive ?? existing.isActive,
         },
       });
@@ -131,16 +146,59 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const input = extractionRequestSchema.parse(request.body);
 
     const result = await extractListing(input.rawText);
+    if (result.error) request.log.warn({ reason: result.error }, 'AI extraction fell back to the offline extractor');
 
-    const draft = await prisma.aiExtractionDraft.create({
+    let draft = await prisma.aiExtractionDraft.create({
       data: {
         adminId: admin.id,
         rawText: input.rawText,
-        extractedJson: JSON.stringify(result),
+        extractedJson: JSON.stringify({ ...result, error: undefined }),
         provider: result.provider,
       },
     });
 
-    return reply.code(201).send({ draft: toDraftDto(draft, result) });
+    const holdReasons = holdReasonsFor(result, input.autoPublish ?? true);
+    const outcome: ExtractionOutcomeDto = {
+      draft: toDraftDto(draft, result),
+      published: false,
+      listing: null,
+      holdReasons,
+      existingListingId: null,
+    };
+
+    if (holdReasons.length === 0) {
+      const fields = listingInputSchema.parse(result.fields);
+      const deadline = deadlineToDate(fields.deadline);
+      const key = buildDedupeKey(fields.organisation, fields.title, deadline);
+
+      try {
+        const listing = await prisma.listing.create({
+          data: {
+            title: fields.title,
+            organisation: fields.organisation,
+            type: fields.type,
+            city: fields.city,
+            description: fields.description,
+            deadline,
+            dedupeKey: key,
+            isActive: true,
+          },
+        });
+        draft = await prisma.aiExtractionDraft.update({
+          where: { id: draft.id },
+          data: { status: 'approved', listingId: listing.id, reviewedAt: new Date() },
+        });
+        outcome.draft = toDraftDto(draft, result);
+        outcome.published = true;
+        outcome.listing = toListingDto(listing);
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+        const existing = await prisma.listing.findUnique({ where: { dedupeKey: key } });
+        outcome.holdReasons = ['duplicate'];
+        outcome.existingListingId = existing?.id ?? null;
+      }
+    }
+
+    return reply.code(201).send(outcome);
   });
 }

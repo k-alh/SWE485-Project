@@ -1,11 +1,12 @@
 import type {
-  ExtractionDraftDto,
+  ExtractionOutcomeDto,
+  SourceRunSummaryDto,
+  SourcesStatusDto,
   ListingDto,
   ListingInput,
   PublicUser,
-  TrackerEntryDto,
-  TrackerStatus,
 } from '@talea/shared';
+import { translateMessage } from './lib/ar.js';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -22,14 +23,19 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      ...init.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      credentials: 'include',
+      ...init,
+      headers: {
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مرة أخرى.', null);
+  }
 
   if (response.status === 204) return undefined as T;
 
@@ -37,10 +43,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body = payload as { error?: { code?: string; message?: string; details?: unknown } } | null;
+    const code = body?.error?.code ?? 'UNKNOWN';
     throw new ApiError(
       response.status,
-      body?.error?.code ?? 'UNKNOWN',
-      body?.error?.message ?? 'Request failed.',
+      code,
+      translateMessage(body?.error?.message ?? 'Request failed.', code),
       body?.error?.details,
     );
   }
@@ -76,37 +83,12 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (input: {
-    name: string;
-    email: string;
-    password: string;
-    academicYear: number | 'graduate';
-  }) =>
-    request<{ user: PublicUser }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-
   logout: () => request<void>('/auth/session', { method: 'DELETE' }),
 
   listings: (filters: ListingFilters = {}) =>
     request<{ items: ListingDto[]; total: number }>(`/listings${toQuery(filters)}`),
 
   listing: (id: string) => request<{ listing: ListingDto }>(`/listings/${id}`),
-
-  tracker: () => request<{ items: TrackerEntryDto[] }>('/tracker'),
-
-  track: (listingId: string) =>
-    request<{ entry: TrackerEntryDto }>('/tracker', {
-      method: 'POST',
-      body: JSON.stringify({ listingId }),
-    }),
-
-  transition: (entryId: string, to: TrackerStatus, note?: string) =>
-    request<{ entry: TrackerEntryDto }>(`/tracker/${entryId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ to, ...(note ? { note } : {}) }),
-    }),
 
   adminCreateListing: (listing: ListingInput, draftId?: string) =>
     request<{ listing: ListingDto }>('/admin/listings', {
@@ -120,9 +102,16 @@ export const api = {
       body: JSON.stringify(patch),
     }),
 
-  adminExtract: (rawText: string) =>
-    request<{ draft: ExtractionDraftDto }>('/admin/extractions', {
+  adminSources: () => request<SourcesStatusDto>('/admin/sources'),
+
+  adminRunSources: () =>
+    request<{ ran: boolean; reason: string | null; results: SourceRunSummaryDto[] }>('/admin/sources/run', {
       method: 'POST',
-      body: JSON.stringify({ rawText }),
+    }),
+
+  adminExtract: (rawText: string, autoPublish = true) =>
+    request<ExtractionOutcomeDto>('/admin/extractions', {
+      method: 'POST',
+      body: JSON.stringify({ rawText, autoPublish }),
     }),
 };

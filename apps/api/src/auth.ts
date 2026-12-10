@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { AcademicYear, PublicUser, UserRole } from '@talea/shared';
+import type { PublicUser } from '@talea/shared';
 import { config } from './config.js';
 import { prisma } from './db.js';
 import { forbidden, unauthorized } from './errors.js';
@@ -14,7 +14,6 @@ interface UserRow {
   name: string;
   email: string;
   role: string;
-  academicYear: string | null;
 }
 
 export function hashPassword(password: string): Promise<string> {
@@ -29,20 +28,12 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function parseAcademicYear(value: string | null): AcademicYear | null {
-  if (value === null) return null;
-  if (value === 'graduate') return 'graduate';
-  const parsed = Number(value);
-  return parsed === 3 || parsed === 4 || parsed === 5 ? parsed : null;
-}
-
 export function toPublicUser(user: UserRow): PublicUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role === 'admin' ? 'admin' : ('student' satisfies UserRole),
-    academicYear: parseAcademicYear(user.academicYear),
+    role: 'admin',
   };
 }
 
@@ -96,6 +87,8 @@ export async function getCurrentUser(request: FastifyRequest): Promise<PublicUse
     return null;
   }
 
+  // Only admins have accounts; any other leftover account is treated as signed out.
+  if (session.user.role !== 'admin') return null;
   return toPublicUser(session.user);
 }
 

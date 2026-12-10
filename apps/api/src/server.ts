@@ -4,7 +4,7 @@ import { config } from './config.js';
 const app = await buildApp();
 
 try {
-  await app.listen({ port: config.port, host: process.env.HOST ?? '127.0.0.1' });
+  await app.listen({ port: config.port, host: process.env.HOST ?? (process.env.VERCEL ? '0.0.0.0' : '127.0.0.1') });
   app.log.info(`Talea API listening on http://127.0.0.1:${config.port} (${config.nodeEnv})`);
 } catch (error) {
   app.log.error(error);

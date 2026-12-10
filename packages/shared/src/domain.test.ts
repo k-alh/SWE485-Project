@@ -1,51 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ALLOWED_TRANSITIONS,
-  DomainError,
-  assertTransition,
-  buildDedupeKey,
-  canTransition,
-  deadlineStatus,
-  daysUntil,
-  eligibilityHint,
-  isTerminalStatus,
-} from './domain.js';
-
-describe('tracker transitions', () => {
-  it('allows the forward path saved -> applied -> interview -> offer', () => {
-    expect(canTransition('saved', 'applied')).toBe(true);
-    expect(canTransition('applied', 'interview')).toBe(true);
-    expect(canTransition('interview', 'offer')).toBe(true);
-  });
-
-  it('rejects skipping a stage', () => {
-    expect(canTransition('saved', 'interview')).toBe(false);
-    expect(canTransition('saved', 'offer')).toBe(false);
-    expect(() => assertTransition('saved', 'offer')).toThrow(DomainError);
-  });
-
-  it('rejects moving backwards', () => {
-    expect(canTransition('interview', 'applied')).toBe(false);
-    expect(canTransition('offer', 'interview')).toBe(false);
-  });
-
-  it('lets any open stage exit to rejected', () => {
-    expect(canTransition('saved', 'rejected')).toBe(true);
-    expect(canTransition('applied', 'rejected')).toBe(true);
-    expect(canTransition('interview', 'rejected')).toBe(true);
-    expect(canTransition('offer', 'rejected')).toBe(true);
-  });
-
-  it('treats rejected as terminal', () => {
-    expect(isTerminalStatus('rejected')).toBe(true);
-    expect(ALLOWED_TRANSITIONS.rejected).toHaveLength(0);
-    expect(canTransition('rejected', 'saved')).toBe(false);
-  });
-
-  it('refuses a no-op transition', () => {
-    expect(() => assertTransition('applied', 'applied')).toThrow(/already/i);
-  });
-});
+import { DomainError, buildDedupeKey, deadlineStatus, daysUntil, listingStatus } from './domain.js';
 
 describe('deadline status', () => {
   const now = new Date('2026-11-11T09:30:00.000Z');
@@ -73,21 +27,6 @@ describe('deadline status', () => {
   });
 });
 
-describe('eligibility hint', () => {
-  it('is eligible when the student year is listed', () => {
-    expect(eligibilityHint([4, 'graduate'], 4)).toBe('eligible');
-  });
-
-  it('is not_yet when the student year is absent', () => {
-    expect(eligibilityHint([4, 'graduate'], 3)).toBe('not_yet');
-  });
-
-  it('is unknown when the student has no year', () => {
-    expect(eligibilityHint([4], null)).toBe('unknown');
-    expect(eligibilityHint([4], undefined)).toBe('unknown');
-  });
-});
-
 describe('dedupe key', () => {
   it('ignores case, punctuation and spacing', () => {
     const a = buildDedupeKey('Saudi Aramco', 'CO-OP Program 2027', '2026-12-01');
@@ -111,5 +50,20 @@ describe('dedupe key', () => {
     const a = buildDedupeKey('STC', 'GDP', '2026-12-01');
     const b = buildDedupeKey('Mobily', 'GDP', '2026-12-01');
     expect(a).not.toBe(b);
+  });
+});
+
+describe('Arabic dedupe and open-ended listings', () => {
+  it('keeps Arabic letters so different Arabic listings do not collide', () => {
+    const a = buildDedupeKey('شركة علم', 'برنامج التدريب التعاوني', '2027-01-20');
+    const b = buildDedupeKey('طيران أديل', 'برنامج التدريب التعاوني', '2027-01-20');
+    expect(a).not.toBe(b);
+    expect(buildDedupeKey('شركة  علم', 'برنامجُ التدريب', null)).toBe(buildDedupeKey('شركة علم', 'برنامج التدريب', null));
+  });
+
+  it('treats no deadline as open and an organisation-closed listing as closed', () => {
+    expect(listingStatus({ deadline: null })).toBe('open');
+    expect(listingStatus({ deadline: null, registrationClosed: true })).toBe('closed');
+    expect(listingStatus({ deadline: '2999-01-01', registrationClosed: true })).toBe('closed');
   });
 });

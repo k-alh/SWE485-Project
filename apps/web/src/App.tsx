@@ -6,7 +6,6 @@ import { CataloguePage } from './pages/CataloguePage.js';
 import { ListingsPage } from './pages/ListingsPage.js';
 import { ListingPage } from './pages/ListingPage.js';
 import { LoginPage } from './pages/LoginPage.js';
-import { TrackerPage } from './pages/TrackerPage.js';
 
 export function App() {
   const { user, loading } = useAuth();
@@ -17,20 +16,6 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<CataloguePage />} />
         <Route path="listings/:id" element={<ListingPage />} />
-        <Route
-          path="tracker"
-          element={
-            loading ? null : user ? (
-              user.role === 'admin' ? (
-                <Navigate to="/admin/listings" replace />
-              ) : (
-                <TrackerPage />
-              )
-            ) : (
-              <Navigate to="/login?next=/tracker" replace />
-            )
-          }
-        />
         <Route
           path="admin"
           element={
@@ -60,10 +45,10 @@ export function App() {
 function NotFoundPage() {
   return (
     <div className="empty-state">
-      <h1>That page does not exist</h1>
-      <p>The link may be out of date.</p>
+      <h1>الصفحة غير موجودة</h1>
+      <p>ربما يكون الرابط قديمًا.</p>
       <a className="btn btn--primary" href="/">
-        Back to the catalogue
+        العودة إلى الفرص
       </a>
     </div>
   );
