@@ -8,7 +8,7 @@ import {
   listingInputSchema,
   listingPatchSchema,
 } from '@talea/shared';
-import type { AcademicYear, ExtractionHoldReason, ExtractionOutcomeDto } from '@talea/shared';
+import type { ExtractionHoldReason, ExtractionOutcomeDto } from '@talea/shared';
 import { requireAdmin } from '../auth.js';
 import { prisma } from '../db.js';
 import { conflict, notFound } from '../errors.js';
@@ -16,7 +16,6 @@ import { FALLBACK_PROVIDER, extractListing } from '../services/extractor.js';
 import type { ExtractionResult } from '../services/extractor.js';
 import {
   deadlineToDate,
-  serializeEligibility,
   toListingDto,
 } from '../services/listings.js';
 
@@ -89,7 +88,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           city: input.city,
           description: input.description,
           deadline,
-          eligibilityYears: serializeEligibility(input.eligibilityYears as AcademicYear[]),
           dedupeKey: key,
           isActive: input.isActive ?? true,
         },
@@ -133,9 +131,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           type: patch.type ?? existing.type,
           city: patch.city ?? existing.city,
           description: patch.description ?? existing.description,
-          eligibilityYears: patch.eligibilityYears
-            ? serializeEligibility(patch.eligibilityYears as AcademicYear[])
-            : existing.eligibilityYears,
           isActive: patch.isActive ?? existing.isActive,
         },
       });
@@ -185,7 +180,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
             city: fields.city,
             description: fields.description,
             deadline,
-            eligibilityYears: serializeEligibility(fields.eligibilityYears as AcademicYear[]),
             dedupeKey: key,
             isActive: true,
           },

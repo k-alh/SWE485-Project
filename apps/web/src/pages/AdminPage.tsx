@@ -10,8 +10,7 @@ import { api } from '../api.js';
 import { ListingForm } from '../components/ListingForm.js';
 import { SourcesPanel } from '../components/SourcesPanel.js';
 import type { ListingFormValues } from '../components/ListingForm.js';
-import { TYPE_LABELS, cityLabel } from '../lib/ar.js';
-import { formatDate } from '../lib/labels.js';
+import { TYPE_LABELS, cityLabel, formatDate } from '../lib/ar.js';
 
 const HOLD_REASON_TEXT: Record<ExtractionHoldReason, string> = {
   flagged: 'يحتوي النص على أسطر تشبه التعليمات الموجّهة للذكاء الاصطناعي.',
@@ -42,7 +41,6 @@ function draftToFormValues(draft: ExtractionDraftDto): ListingFormValues {
     city: draft.fields.city,
     description: draft.fields.description,
     deadline: draft.fields.deadline,
-    eligibilityYears: [...draft.fields.eligibilityYears],
   };
 }
 

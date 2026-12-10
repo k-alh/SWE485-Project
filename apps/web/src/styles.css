@@ -327,6 +327,16 @@ code {
   color: var(--fg-faint);
 }
 
+.footer__link {
+  color: var(--fg-faint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer__link:hover {
+  color: var(--fg-soft);
+}
+
 .footer__inner {
   max-width: var(--max-width);
   margin: 0 auto;
@@ -692,6 +702,16 @@ code {
   color: var(--fg-soft);
 }
 
+.card__desc {
+  font-size: 0.86rem;
+  color: var(--fg-soft);
+  line-height: 1.75;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .card__foot {
   margin-top: auto;
   display: flex;
@@ -716,20 +736,17 @@ code {
   border: 1px solid transparent;
 }
 
-.pill--open,
-.pill--eligible {
+.pill--open {
   background: var(--primary-soft);
   color: var(--primary-text);
 }
 
-.pill--closing_soon,
-.pill--not_yet {
+.pill--closing_soon {
   background: var(--warn-soft);
   color: var(--warn);
 }
 
 .pill--closed,
-.pill--unknown,
 .pill--status {
   background: var(--chip-bg);
   color: var(--fg-faint);
@@ -886,87 +903,6 @@ code {
 .ltr {
   direction: ltr;
   unicode-bidi: isolate;
-}
-
-/* ---------- tracker ---------- */
-
-.pipeline {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(210px, 1fr));
-  gap: 0.9rem;
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  min-width: 210px;
-  padding: 0.75rem;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.column__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 0.4rem;
-}
-
-.column__title {
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.column__count {
-  font-size: 0.75rem;
-  min-width: 1.5rem;
-  text-align: center;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--chip-bg);
-  color: var(--fg-soft);
-}
-
-.entry {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.85rem 0.9rem;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.entry__org {
-  font-size: 0.78rem;
-  color: var(--fg-faint);
-}
-
-.entry__title {
-  font-size: 0.98rem;
-  font-weight: 500;
-  line-height: 1.45;
-  text-decoration: none;
-}
-
-.entry__title:hover {
-  color: var(--primary-text);
-}
-
-.entry__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.column__empty {
-  font-size: 0.84rem;
-  color: var(--fg-faint);
-  padding: 0.75rem 0.2rem;
 }
 
 /* ---------- forms ---------- */

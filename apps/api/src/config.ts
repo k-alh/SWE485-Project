@@ -82,7 +82,5 @@ export const config = {
   seed: {
     adminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@talea.test',
     adminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'admin12345',
-    studentEmail: process.env.SEED_STUDENT_EMAIL ?? 'student@talea.test',
-    studentPassword: process.env.SEED_STUDENT_PASSWORD ?? 'student12345',
   },
 } as const;

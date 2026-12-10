@@ -54,7 +54,6 @@ export function Layout() {
             <NavLink to="/" end>
               الفرص
             </NavLink>
-            {user && user.role !== 'admin' && <NavLink to="/tracker">متابعتي</NavLink>}
             {user?.role === 'admin' && (
               <NavLink to="/admin" end>
                 إضافة بالذكاء الاصطناعي
@@ -65,20 +64,16 @@ export function Layout() {
 
           <div className="topbar__account">
             <ThemeToggle />
-            {user ? (
+            {user && (
               <>
                 <span className="account-chip" title={user.email}>
                   {user.name}
-                  <span className="account-chip__role">{user.role === 'admin' ? 'مشرف' : 'طالب'}</span>
+                  <span className="account-chip__role">مشرف</span>
                 </span>
                 <button type="button" className="btn btn--ghost btn--small" onClick={handleLogout}>
                   تسجيل الخروج
                 </button>
               </>
-            ) : (
-              <Link className="btn btn--invert btn--small" to="/login">
-                تسجيل الدخول
-              </Link>
             )}
           </div>
         </div>
@@ -94,7 +89,17 @@ export function Layout() {
             طليعة نموذج أولي لمشروع دراسي. تُحدَّث فرص التدريب التعاوني يوميًا من مصادر عامة، ولا
             يتم تقديم أي طلبات من خلال المنصة — التقديم يكون عبر صفحة الجهة الرسمية.
           </p>
-          <p>© {new Date().getFullYear()} طليعة</p>
+          <p>
+            © {new Date().getFullYear()} طليعة
+            {!user && (
+              <>
+                {' · '}
+                <Link className="footer__link" to="/login">
+                  دخول المشرف
+                </Link>
+              </>
+            )}
+          </p>
         </div>
       </footer>
     </div>

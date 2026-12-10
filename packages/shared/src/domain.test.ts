@@ -1,52 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ALLOWED_TRANSITIONS,
-  DomainError,
-  assertTransition,
-  buildDedupeKey,
-  listingStatus,
-  canTransition,
-  deadlineStatus,
-  daysUntil,
-  eligibilityHint,
-  isTerminalStatus,
-} from './domain.js';
-
-describe('tracker transitions', () => {
-  it('allows the forward path saved -> applied -> interview -> offer', () => {
-    expect(canTransition('saved', 'applied')).toBe(true);
-    expect(canTransition('applied', 'interview')).toBe(true);
-    expect(canTransition('interview', 'offer')).toBe(true);
-  });
-
-  it('rejects skipping a stage', () => {
-    expect(canTransition('saved', 'interview')).toBe(false);
-    expect(canTransition('saved', 'offer')).toBe(false);
-    expect(() => assertTransition('saved', 'offer')).toThrow(DomainError);
-  });
-
-  it('rejects moving backwards', () => {
-    expect(canTransition('interview', 'applied')).toBe(false);
-    expect(canTransition('offer', 'interview')).toBe(false);
-  });
-
-  it('lets any open stage exit to rejected', () => {
-    expect(canTransition('saved', 'rejected')).toBe(true);
-    expect(canTransition('applied', 'rejected')).toBe(true);
-    expect(canTransition('interview', 'rejected')).toBe(true);
-    expect(canTransition('offer', 'rejected')).toBe(true);
-  });
-
-  it('treats rejected as terminal', () => {
-    expect(isTerminalStatus('rejected')).toBe(true);
-    expect(ALLOWED_TRANSITIONS.rejected).toHaveLength(0);
-    expect(canTransition('rejected', 'saved')).toBe(false);
-  });
-
-  it('refuses a no-op transition', () => {
-    expect(() => assertTransition('applied', 'applied')).toThrow(/already/i);
-  });
-});
+import { DomainError, buildDedupeKey, deadlineStatus, daysUntil, listingStatus } from './domain.js';
 
 describe('deadline status', () => {
   const now = new Date('2026-11-11T09:30:00.000Z');
@@ -71,21 +24,6 @@ describe('deadline status', () => {
 
   it('throws on an unparseable date', () => {
     expect(() => daysUntil('not-a-date', now)).toThrow(DomainError);
-  });
-});
-
-describe('eligibility hint', () => {
-  it('is eligible when the student year is listed', () => {
-    expect(eligibilityHint([4, 'graduate'], 4)).toBe('eligible');
-  });
-
-  it('is not_yet when the student year is absent', () => {
-    expect(eligibilityHint([4, 'graduate'], 3)).toBe('not_yet');
-  });
-
-  it('is unknown when the student has no year', () => {
-    expect(eligibilityHint([4], null)).toBe('unknown');
-    expect(eligibilityHint([4], undefined)).toBe('unknown');
   });
 });
 

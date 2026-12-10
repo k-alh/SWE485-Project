@@ -3,7 +3,7 @@
  * (titles, descriptions, organisation names) is shown as entered, with dir="auto"
  * so English postings still read correctly.
  */
-import type { AcademicYear, ListingType, TrackerStatus } from '@talea/shared';
+import type { ListingType } from '@talea/shared';
 
 export const TYPE_LABELS: Record<ListingType, string> = {
   coop: 'تدريب تعاوني',
@@ -13,14 +13,6 @@ export const TYPE_LABELS: Record<ListingType, string> = {
 export const TYPE_SHORT_LABELS: Record<ListingType, string> = {
   coop: 'تعاوني',
   gdp: 'تطوير خريجين',
-};
-
-export const STATUS_LABELS: Record<TrackerStatus, string> = {
-  saved: 'محفوظ',
-  applied: 'تم التقديم',
-  interview: 'مقابلة',
-  offer: 'عرض وظيفي',
-  rejected: 'مرفوض',
 };
 
 const CITY_LABELS: Record<string, string> = {
@@ -47,11 +39,6 @@ export function cityLabel(city: string): string {
   return CITY_LABELS[city.trim().toLowerCase()] ?? city;
 }
 
-export function yearLabel(year: AcademicYear): string {
-  if (year === 'graduate') return 'الخريجون';
-  return { 3: 'السنة الثالثة', 4: 'السنة الرابعة', 5: 'السنة الخامسة' }[year];
-}
-
 /** Arabic counting for days: 1 يوم، 2 يومان، 3–10 أيام، 11+ يومًا. */
 export function daysLabel(days: number): string {
   if (days === 1) return 'يوم واحد';
@@ -75,7 +62,6 @@ const FIELD_LABELS: Record<string, string> = {
   city: 'المدينة',
   description: 'الوصف',
   deadline: 'آخر موعد',
-  eligibilityYears: 'السنوات المؤهلة',
 };
 
 export function fieldLabel(field: string): string {
@@ -91,7 +77,6 @@ const MESSAGES: Record<string, string> = {
   'Email or password is incorrect.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   'That listing does not exist.': 'هذه الفرصة غير موجودة.',
   'That listing is not available.': 'هذه الفرصة غير متاحة.',
-  'Tracker entry not found.': 'لم يُعثر على هذا العنصر في متابعتك.',
   'Something went wrong on our side.': 'حدث خطأ من جهتنا. حاول مرة أخرى.',
   'Request failed.': 'تعذّر إكمال الطلب.',
   'A listing with the same organisation, title and deadline already exists.':
@@ -105,7 +90,6 @@ const MESSAGES: Record<string, string> = {
   'Organisation is too short.': 'اسم الجهة قصير جدًا.',
   'City is required.': 'المدينة مطلوبة.',
   'Description needs at least 20 characters.': 'يجب أن يتكون الوصف من 20 حرفًا على الأقل.',
-  'Pick at least one eligible year.': 'اختر سنة مؤهلة واحدة على الأقل.',
   'Paste at least 20 characters of listing text.': 'الصق 20 حرفًا على الأقل من نص الفرصة.',
   'Paste at most 8000 characters.': 'الحد الأقصى 8000 حرف.',
   'Invalid email': 'البريد الإلكتروني غير صحيح.',
@@ -113,10 +97,6 @@ const MESSAGES: Record<string, string> = {
 };
 
 const CODES: Record<string, string> = {
-  EMAIL_TAKEN: 'هذا البريد الإلكتروني مسجّل مسبقًا.',
-  ALREADY_TRACKED: 'هذه الفرصة موجودة في متابعتك.',
-  INVALID_TRANSITION: 'لا يمكن نقل الطلب إلى هذه المرحلة مباشرة.',
-  SAME_STATUS: 'الطلب في هذه المرحلة بالفعل.',
   DUPLICATE_LISTING: 'توجد فرصة بنفس الجهة والمسمى وآخر موعد.',
   UNAUTHENTICATED: 'سجّل الدخول للمتابعة.',
   FORBIDDEN: 'لا تملك صلاحية الوصول إلى هذه الصفحة.',

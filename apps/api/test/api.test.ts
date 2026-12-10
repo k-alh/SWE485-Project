@@ -37,14 +37,11 @@ function listingPayload(overrides: Record<string, unknown> = {}) {
     city: 'Riyadh',
     description: 'Six-month cooperative training placement on the platform team.',
     deadline: isoDaysFromNow(30),
-    eligibilityYears: [4, 5],
     ...overrides,
   };
 }
 
 beforeAll(async () => {
-  await prisma.statusEvent.deleteMany();
-  await prisma.trackerEntry.deleteMany();
   await prisma.aiExtractionDraft.deleteMany();
   await prisma.listing.deleteMany();
   await prisma.session.deleteMany();
@@ -69,74 +66,55 @@ afterAll(async () => {
 });
 
 describe('auth', () => {
-  it('registers a student and returns a session cookie', async () => {
+  it('has no public registration: the site needs no account', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/register',
-      payload: {
-        name: 'Sara Al-Qahtani',
-        email: 'sara@test.local',
-        password: 'student12345',
-        academicYear: 4,
-      },
+      payload: { name: 'Sara', email: 'sara@test.local', password: 'student12345' },
     });
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json().user.email).toBe('sara@test.local');
-    expect(response.json().user.role).toBe('student');
-    expect(cookieFrom(response)).toContain('talea_session');
+    expect(response.statusCode).toBe(404);
   });
 
-  it('rejects a duplicate email', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      payload: {
-        name: 'Sara Again',
-        email: 'sara@test.local',
-        password: 'student12345',
-        academicYear: 3,
+  it('refuses sign-in for any account that is not an admin, with the generic message', async () => {
+    await prisma.user.create({
+      data: {
+        name: 'Leftover Student',
+        email: 'old-student@test.local',
+        passwordHash: await hashPassword('student12345'),
+        role: 'student',
       },
     });
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json().error.code).toBe('EMAIL_TAKEN');
-  });
-
-  it('rejects a wrong password with a generic message', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/session',
-      payload: { email: 'sara@test.local', password: 'not-the-password' },
+      payload: { email: 'old-student@test.local', password: 'student12345' },
+    });
+    expect(response.statusCode).toBe(401);
+    expect(response.json().error.message).toBe('Email or password is incorrect.');
+  });
+
+  it('rejects a wrong password with the same generic message', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/session',
+      payload: { email: 'admin@test.local', password: 'not-the-password' },
     });
 
     expect(response.statusCode).toBe(401);
     expect(response.json().error.message).toBe('Email or password is incorrect.');
   });
 
-  it('returns the signed-in user and clears on logout', async () => {
-    const cookie = await signIn('sara@test.local', 'student12345');
+  it('returns the signed-in admin and clears on logout', async () => {
+    const cookie = await signIn('admin@test.local', 'admin12345');
 
-    const session = await app.inject({
-      method: 'GET',
-      url: '/api/auth/session',
-      headers: { cookie },
-    });
+    const session = await app.inject({ method: 'GET', url: '/api/auth/session', headers: { cookie } });
     expect(session.statusCode).toBe(200);
-    expect(session.json().user.email).toBe('sara@test.local');
+    expect(session.json().user).toMatchObject({ email: 'admin@test.local', role: 'admin' });
 
-    const logout = await app.inject({
-      method: 'DELETE',
-      url: '/api/auth/session',
-      headers: { cookie },
-    });
+    const logout = await app.inject({ method: 'DELETE', url: '/api/auth/session', headers: { cookie } });
     expect(logout.statusCode).toBe(204);
 
-    const after = await app.inject({
-      method: 'GET',
-      url: '/api/auth/session',
-      headers: { cookie },
-    });
+    const after = await app.inject({ method: 'GET', url: '/api/auth/session', headers: { cookie } });
     expect(after.json().user).toBeNull();
   });
 });
@@ -175,21 +153,35 @@ describe('listings', () => {
     expect(response.json().error.details.existingListingId).toBe(createdId);
   });
 
-  it('refuses admin writes from a student session', async () => {
-    const studentCookie = await signIn('sara@test.local', 'student12345');
-
+  it('refuses admin writes without an admin session', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/admin/listings',
-      headers: { cookie: studentCookie },
       payload: listingPayload({ title: 'Should never exist', deadline: isoDaysFromNow(40) }),
     });
 
-    expect(response.statusCode).toBe(403);
-    expect(response.json().error.code).toBe('FORBIDDEN');
+    expect(response.statusCode).toBe(401);
   });
 
-  it('filters by type and hides archived listings from students', async () => {
+  it('lets anyone browse listings without signing in', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/listings' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().items.length).toBeGreaterThan(0);
+    expect(response.json().items[0]).not.toHaveProperty('eligibilityYears');
+  });
+
+  it('accepts a listing with no deadline as open', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/admin/listings',
+      headers: { cookie: adminCookie },
+      payload: listingPayload({ title: 'Rolling CO-OP intake', deadline: '' }),
+    });
+    expect(response.statusCode).toBe(201);
+    expect(response.json().listing).toMatchObject({ deadline: null, registrationClosed: false });
+  });
+
+  it('filters by type and hides archived listings from the public', async () => {
     const gdp = await app.inject({
       method: 'POST',
       url: '/api/admin/listings',
@@ -233,154 +225,6 @@ describe('listings', () => {
   });
 });
 
-describe('tracker', () => {
-  let studentCookie = '';
-  let listingId = '';
-  let entryId = '';
-
-  beforeAll(async () => {
-    studentCookie = await signIn('sara@test.local', 'student12345');
-    const adminCookie = await signIn('admin@test.local', 'admin12345');
-
-    const listing = await app.inject({
-      method: 'POST',
-      url: '/api/admin/listings',
-      headers: { cookie: adminCookie },
-      payload: listingPayload({
-        title: 'CO-OP — Data Engineering',
-        organisation: 'Test Energy',
-        deadline: isoDaysFromNow(45),
-      }),
-    });
-    listingId = listing.json().listing.id;
-  });
-
-  it('saves a listing as the first pipeline stage', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/tracker',
-      headers: { cookie: studentCookie },
-      payload: { listingId },
-    });
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json().entry.status).toBe('saved');
-    entryId = response.json().entry.id;
-  });
-
-  it('refuses to track the same listing twice', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/tracker',
-      headers: { cookie: studentCookie },
-      payload: { listingId },
-    });
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json().error.code).toBe('ALREADY_TRACKED');
-  });
-
-  it('refuses to skip a stage', async () => {
-    const response = await app.inject({
-      method: 'PATCH',
-      url: `/api/tracker/${entryId}`,
-      headers: { cookie: studentCookie },
-      payload: { to: 'offer' },
-    });
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json().error.code).toBe('INVALID_TRANSITION');
-    expect(response.json().error.message).toContain('applied');
-  });
-
-  it('walks the pipeline one stage at a time and records history', async () => {
-    for (const to of ['applied', 'interview', 'offer'] as const) {
-      const response = await app.inject({
-        method: 'PATCH',
-        url: `/api/tracker/${entryId}`,
-        headers: { cookie: studentCookie },
-        payload: { to },
-      });
-      expect(response.statusCode).toBe(200);
-      expect(response.json().entry.status).toBe(to);
-    }
-
-    const tracker = await app.inject({
-      method: 'GET',
-      url: '/api/tracker',
-      headers: { cookie: studentCookie },
-    });
-    const entry = tracker.json().items.find((item: { id: string }) => item.id === entryId);
-    expect(entry.events).toHaveLength(4);
-    expect(entry.events.map((event: { toStatus: string }) => event.toStatus)).toEqual([
-      'saved',
-      'applied',
-      'interview',
-      'offer',
-    ]);
-  });
-
-  it('treats rejected as an exit', async () => {
-    const adminCookie = await signIn('admin@test.local', 'admin12345');
-    const extra = await app.inject({
-      method: 'POST',
-      url: '/api/admin/listings',
-      headers: { cookie: adminCookie },
-      payload: listingPayload({
-        title: 'CO-OP — Site Reliability',
-        organisation: 'Test Water',
-        deadline: isoDaysFromNow(50),
-      }),
-    });
-
-    const saved = await app.inject({
-      method: 'POST',
-      url: '/api/tracker',
-      headers: { cookie: studentCookie },
-      payload: { listingId: extra.json().listing.id },
-    });
-
-    const response = await app.inject({
-      method: 'PATCH',
-      url: `/api/tracker/${saved.json().entry.id}`,
-      headers: { cookie: studentCookie },
-      payload: { to: 'rejected' },
-    });
-    expect(response.statusCode).toBe(200);
-
-    const reopen = await app.inject({
-      method: 'PATCH',
-      url: `/api/tracker/${saved.json().entry.id}`,
-      headers: { cookie: studentCookie },
-      payload: { to: 'applied' },
-    });
-    expect(reopen.statusCode).toBe(409);
-  });
-
-  it('hides other students entries', async () => {
-    const other = await app.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      payload: {
-        name: 'Other Student',
-        email: 'other@test.local',
-        password: 'student12345',
-        academicYear: 3,
-      },
-    });
-    const otherCookie = cookieFrom(other);
-
-    const response = await app.inject({
-      method: 'PATCH',
-      url: `/api/tracker/${entryId}`,
-      headers: { cookie: otherCookie },
-      payload: { to: 'rejected' },
-    });
-
-    expect(response.statusCode).toBe(404);
-  });
-});
-
 describe('AI extraction', () => {
   let adminCookie = '';
 
@@ -412,7 +256,6 @@ Join the payments platform team for a six-month cooperative training placement.`
     expect(fields.type).toBe('coop');
     expect(fields.city).toBe('Riyadh');
     expect(fields.deadline).toBe('2026-12-05');
-    expect(fields.eligibilityYears).toEqual([4, 5]);
     expect(fields.description).toContain('payments platform');
     expect(fields.description).not.toContain('Eligibility:');
   });
@@ -552,15 +395,13 @@ Six-month cooperative training placement with the cloud operations team, coverin
     expect(fields.type).toBe('coop');
   });
 
-  it('is not available to students', async () => {
-    const studentCookie = await signIn('sara@test.local', 'student12345');
+  it('is not available without an admin session', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/admin/extractions',
-      headers: { cookie: studentCookie },
       payload: { rawText: 'Position: anything at all, for at least twenty characters' },
     });
 
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(401);
   });
 });

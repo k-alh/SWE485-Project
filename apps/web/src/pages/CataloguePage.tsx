@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
-import { ApiError, api } from '../api.js';
-import { useAuth } from '../auth.js';
+import { api } from '../api.js';
 import { ListingCard } from '../components/ListingCard.js';
 import { cityLabel, countLabel } from '../lib/ar.js';
 
@@ -35,9 +33,6 @@ const DEADLINE_CHIPS: Array<{ value: DeadlineFilter; label: string }> = [
 ];
 
 export function CataloguePage() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [type, setType] = useState<TypeFilter>('');
@@ -47,10 +42,6 @@ export function CataloguePage() {
   const [items, setItems] = useState<ListingDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
-
-  const [tracked, setTracked] = useState<Record<string, boolean>>({});
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query), 250);
@@ -84,61 +75,16 @@ export function CataloguePage() {
     };
   }, [debouncedQuery, type, city, deadlineFilter]);
 
-  useEffect(() => {
-    if (!user || user.role === 'admin') {
-      setTracked({});
-      return;
-    }
-    let active = true;
-    api
-      .tracker()
-      .then((result) => {
-        if (!active) return;
-        setTracked(Object.fromEntries(result.items.map((entry) => [entry.listingId, true])));
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
-  const handleSave = async (listing: ListingDto) => {
-    if (!user) {
-      navigate('/login?next=/');
-      return;
-    }
-    setSavingId(listing.id);
-    setSaveError('');
-    try {
-      await api.track(listing.id);
-      setTracked((previous) => ({ ...previous, [listing.id]: true }));
-    } catch (caught) {
-      if (caught instanceof ApiError && caught.code === 'ALREADY_TRACKED') {
-        setTracked((previous) => ({ ...previous, [listing.id]: true }));
-      } else {
-        setSaveError(caught instanceof Error ? caught.message : 'تعذّر حفظ هذه الفرصة.');
-      }
-    } finally {
-      setSavingId(null);
-    }
-  };
-
   return (
     <>
       <section className="hero">
         <span className="hero__kicker">التدريب التعاوني وبرامج تطوير الخريجين</span>
-        <h1 className="hero__title">كل الفرص في مكان واحد، ومتابعة كل طلب حتى النهاية.</h1>
+        <h1 className="hero__title">كل فرص التدريب التعاوني في مكان واحد.</h1>
         <p className="hero__lede">
-          تصفّح الفرص المفتوحة الآن، واحفظ ما يناسب سنتك الدراسية، وانقل كل طلب بين مراحل الحفظ
-          والتقديم والمقابلة والعرض — بلا جداول بيانات.
+          جهات تستقبل متدربي التدريب التعاوني، مع المدينة وآخر موعد ورابط التقديم الرسمي لكل جهة —
+          تُحدَّث يوميًا، ودون الحاجة إلى حساب.
         </p>
-        {!user && (
-          <div className="hero__actions">
-            <Link className="btn btn--primary" to="/login">
-              ابدأ الآن <span className="btn__arrow" aria-hidden="true">←</span>
-            </Link>
-          </div>
-        )}
+
       </section>
 
       {status === 'ready' && items.length > 0 && (
@@ -227,17 +173,10 @@ export function CataloguePage() {
         </div>
       </section>
 
-      {saveError && (
-        <div className="callout callout--error" role="alert" style={{ marginBottom: '1rem' }}>
-          {saveError}
-        </div>
-      )}
-
       <div className="results-line">
         <span>
           {status === 'ready' ? countLabel(items.length, 'فرصة واحدة', 'فرصتان', 'فرص', 'فرصة') : 'جارٍ التحميل'}
         </span>
-        {!user && <span>سجّل الدخول لحفظ الفرص ومتابعتها</span>}
       </div>
 
       {status === 'loading' && <p className="loading">جارٍ تحميل الفرص…</p>}
@@ -270,14 +209,7 @@ export function CataloguePage() {
       {status === 'ready' && items.length > 0 && (
         <div className="grid">
           {items.map((listing) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-              user={user}
-              tracked={Boolean(tracked[listing.id])}
-              saving={savingId === listing.id}
-              onSave={handleSave}
-            />
+            <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
       )}

@@ -5,8 +5,6 @@ import type {
   ListingDto,
   ListingInput,
   PublicUser,
-  TrackerEntryDto,
-  TrackerStatus,
 } from '@talea/shared';
 import { translateMessage } from './lib/ar.js';
 
@@ -85,37 +83,12 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (input: {
-    name: string;
-    email: string;
-    password: string;
-    academicYear: number | 'graduate';
-  }) =>
-    request<{ user: PublicUser }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-
   logout: () => request<void>('/auth/session', { method: 'DELETE' }),
 
   listings: (filters: ListingFilters = {}) =>
     request<{ items: ListingDto[]; total: number }>(`/listings${toQuery(filters)}`),
 
   listing: (id: string) => request<{ listing: ListingDto }>(`/listings/${id}`),
-
-  tracker: () => request<{ items: TrackerEntryDto[] }>('/tracker'),
-
-  track: (listingId: string) =>
-    request<{ entry: TrackerEntryDto }>('/tracker', {
-      method: 'POST',
-      body: JSON.stringify({ listingId }),
-    }),
-
-  transition: (entryId: string, to: TrackerStatus, note?: string) =>
-    request<{ entry: TrackerEntryDto }>(`/tracker/${entryId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ to, ...(note ? { note } : {}) }),
-    }),
 
   adminCreateListing: (listing: ListingInput, draftId?: string) =>
     request<{ listing: ListingDto }>('/admin/listings', {

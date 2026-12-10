@@ -9,18 +9,19 @@ gets recorded in `docs/trade-offs.md` first.
 
 | Ceiling | Limit | Current |
 | --- | --- | --- |
-| Screens | 6 | 5 |
-| API endpoints | 15 | 15 |
-| Database tables | 8 | 6 |
-| Roles | 2 | 2 |
+| Screens | 6 | 5 (catalogue, listing, admin sign-in, add listing, manage listings) |
+| API endpoints | 15 | 12 |
+| Database tables | 8 | 4 |
+| Roles | 2 | 1 (admin; the site itself needs no account) |
 | Deploy targets | 1 | 1 (Vercel, two services) |
 
 ## 2. Non-goals
 
 Not built, not planned, not "nice to have later" in this course:
 
-- scraping beyond the configured daily sources: one public page per source, once a day,
-  honouring `robots.txt`, keeping facts only and linking back (ADR 0005)
+- student or visitor accounts, saved lists, or an application tracker (ADR 0007)
+- scraping beyond the configured daily sources: public pages only, once a day, honouring
+  `robots.txt` (ADR 0005, 0006)
 - logging in to, or calling private APIs of, any source site
 - applying to opportunities from inside Talea
 - CV or document uploads
@@ -37,9 +38,8 @@ If a feature request needs one of these, the answer is no, and the reason goes i
   `packages/shared`. The web client imports them for display only.
 - Every rule is enforced in the API. The client never decides whether a transition is
   legal, whether a listing is a duplicate, or whether a user may write.
-- Adding a status or an edge means changing `ALLOWED_TRANSITIONS` and its tests in the
-  same commit. The UI derives its buttons from that map, so it cannot offer a move the
-  API will reject.
+- Listing status (open, closing soon, closed) has one definition, `listingStatus()`, used
+  by both the API filters and the UI pills.
 
 ## 4. AI features are grounded, and anything doubtful waits for a person
 

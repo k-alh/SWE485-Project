@@ -62,7 +62,6 @@ const acme = () => ({
   type: 'coop',
   city: 'Riyadh',
   deadline: isoDaysFromNow(30),
-  eligibilityYears: [4],
   summary: 'فرصة تدريب تعاوني لطلاب الهندسة في شركة أكمي بالرياض.',
   url: '/opportunities/acme-coop',
 });
@@ -74,8 +73,6 @@ beforeAll(async () => {
   const { hashPassword } = await import('../src/auth.js');
   const { buildApp } = await import('../src/app.js');
 
-  await prisma.statusEvent.deleteMany();
-  await prisma.trackerEntry.deleteMany();
   await prisma.aiExtractionDraft.deleteMany();
   await prisma.listing.deleteMany();
   await prisma.session.deleteMany();

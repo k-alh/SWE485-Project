@@ -6,7 +6,6 @@ import { CataloguePage } from './pages/CataloguePage.js';
 import { ListingsPage } from './pages/ListingsPage.js';
 import { ListingPage } from './pages/ListingPage.js';
 import { LoginPage } from './pages/LoginPage.js';
-import { TrackerPage } from './pages/TrackerPage.js';
 
 export function App() {
   const { user, loading } = useAuth();
@@ -17,20 +16,6 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<CataloguePage />} />
         <Route path="listings/:id" element={<ListingPage />} />
-        <Route
-          path="tracker"
-          element={
-            loading ? null : user ? (
-              user.role === 'admin' ? (
-                <Navigate to="/admin/listings" replace />
-              ) : (
-                <TrackerPage />
-              )
-            ) : (
-              <Navigate to="/login?next=/tracker" replace />
-            )
-          }
-        />
         <Route
           path="admin"
           element={

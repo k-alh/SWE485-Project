@@ -3,8 +3,7 @@ import type { ListingDto, ListingInput } from '@talea/shared';
 import { api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
 import { ListingForm, toFormValues } from '../components/ListingForm.js';
-import { formatDate } from '../lib/labels.js';
-import { cityLabel } from '../lib/ar.js';
+import { cityLabel, formatDate } from '../lib/ar.js';
 
 export function ListingsPage() {
   const [listings, setListings] = useState<ListingDto[]>([]);

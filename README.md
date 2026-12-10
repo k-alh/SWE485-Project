@@ -1,25 +1,23 @@
 # Talea — طليعة
 
-A student CO-OP and graduate development opportunity tracker for Saudi university
-students. Talea keeps the listing board and the application pipeline in one place:
-students browse opportunities, save the ones that fit their year, and move each
-application through **saved → applied → interview → offer**, with **rejected** as an
-exit. An admin pastes opportunity text and the AI extracts and publishes it; anything
-doubtful (injected instructions, missing fields, duplicates, past deadlines) is held for
-review instead. The interface is Arabic and right-to-left.
+A public board of CO-OP (cooperative training) opportunities for Saudi university
+students, in Arabic and right-to-left. Anyone can browse it without an account: each
+organisation shows its logo, city, deadline (or *open*), a short introduction and a button
+to its official application page. Listings are refreshed every day from public sources,
+and the one admin account can add, edit or archive listings, or paste a posting for the AI
+to extract and publish.
 
-Synthetic data only. Talea does not scrape, does not submit applications, and does
-not send email.
+Talea does not submit applications and does not send email.
 
 ## Scope
 
 | In | Out |
 | --- | --- |
-| 5 screens: catalogue, listing detail, tracker, sign in/register, admin | CV or file uploads |
-| 12 API endpoints, 2 roles (student, admin) | Recommendation algorithm |
-| 8 database tables (users, sessions, listings, tracker entries, status events, extraction drafts) | Email or push notifications |
-| Deadline status computed at read time | Scraping or in-app applying |
-| AI extraction with a reviewable draft | Provider lock-in — offline mock is the default |
+| 5 screens: catalogue, listing, admin sign-in, add listing, manage listings | Student accounts, saved lists, application tracking |
+| 12 API endpoints, 1 role (admin) | CV or file uploads |
+| 4 database tables (users, sessions, listings, extraction drafts) | Email or push notifications |
+| Daily import from public sources, deadline status computed at read time | In-app applying |
+| AI extraction for pasted postings | Provider lock-in — offline mock is the default |
 
 ## Stack
 
@@ -43,15 +41,10 @@ npm run setup                     # prisma db push + seed
 npm run dev                       # API :3000, web :5173
 ```
 
-`npm run setup` creates `apps/api/prisma/dev.db` and seeds 14 synthetic listings
-plus the two demo accounts below.
-
-### Demo accounts
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Student | `student@talea.test` | `student12345` |
-| Admin | `admin@talea.test` | `admin12345` |
+`npm run setup` creates the schema and, locally only, seeds 14 invented demo listings plus
+the development admin (`admin@talea.test` / `admin12345`, sign in from the footer link).
+On Vercel the seed creates only the admin, from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`;
+the public site shows real imported listings only.
 
 ### Environment
 
@@ -101,7 +94,7 @@ The repository deploys as **one Vercel project with two services** (`vercel.json
 ```
 apps/web        React client, five routes
 apps/api        Fastify server, routes + services
-packages/shared Status pipeline, deadline status, eligibility, dedupe key, schemas
+packages/shared Listing status, deadline rules, dedupe key, schemas
 docs/           Charter, requirements, traceability, C4, trade-offs, cost, risk, ADRs
 specs/          One SPEC.md per feature
 ```

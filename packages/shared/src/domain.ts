@@ -5,42 +5,16 @@
  * never drift between the two. Nothing in this file may import from `apps/`.
  */
 
-export const TRACKER_STATUSES = ['saved', 'applied', 'interview', 'offer', 'rejected'] as const;
-export type TrackerStatus = (typeof TRACKER_STATUSES)[number];
-
 export const LISTING_TYPES = ['coop', 'gdp'] as const;
 export type ListingType = (typeof LISTING_TYPES)[number];
 
-export const ACADEMIC_YEARS = [3, 4, 5, 'graduate'] as const;
-export type AcademicYear = (typeof ACADEMIC_YEARS)[number];
-
-export const USER_ROLES = ['student', 'admin'] as const;
+/** Talea is public; the only accounts are admins who manage listings. */
+export const USER_ROLES = ['admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const LISTING_TYPE_LABELS: Record<ListingType, string> = {
   coop: 'CO-OP',
   gdp: 'GDP',
-};
-
-export const TRACKER_STATUS_LABELS: Record<TrackerStatus, string> = {
-  saved: 'Saved',
-  applied: 'Applied',
-  interview: 'Interview',
-  offer: 'Offer',
-  rejected: 'Rejected',
-};
-
-/**
- * The tracker pipeline. Forward moves are one step at a time; `rejected` is an
- * exit that any non-terminal stage may take. `offer` is terminal apart from
- * being declined, which is also recorded as `rejected`.
- */
-export const ALLOWED_TRANSITIONS: Readonly<Record<TrackerStatus, readonly TrackerStatus[]>> = {
-  saved: ['applied', 'rejected'],
-  applied: ['interview', 'rejected'],
-  interview: ['offer', 'rejected'],
-  offer: ['rejected'],
-  rejected: [],
 };
 
 export class DomainError extends Error {
@@ -51,28 +25,6 @@ export class DomainError extends Error {
     this.name = 'DomainError';
     this.code = code;
   }
-}
-
-export function canTransition(from: TrackerStatus, to: TrackerStatus): boolean {
-  return ALLOWED_TRANSITIONS[from].includes(to);
-}
-
-export function assertTransition(from: TrackerStatus, to: TrackerStatus): void {
-  if (from === to) {
-    throw new DomainError('SAME_STATUS', `Entry is already "${from}".`);
-  }
-  if (!canTransition(from, to)) {
-    const allowed = ALLOWED_TRANSITIONS[from];
-    const hint = allowed.length === 0 ? 'no further moves are allowed' : `allowed: ${allowed.join(', ')}`;
-    throw new DomainError(
-      'INVALID_TRANSITION',
-      `Cannot move from "${from}" to "${to}" — ${hint}.`,
-    );
-  }
-}
-
-export function isTerminalStatus(status: TrackerStatus): boolean {
-  return ALLOWED_TRANSITIONS[status].length === 0;
 }
 
 /** Days within which a deadline counts as "closing soon". */
@@ -108,22 +60,6 @@ export function deadlineStatus(deadline: Date | string, now: Date = new Date()):
   if (days < 0) return 'closed';
   if (days <= CLOSING_SOON_DAYS) return 'closing_soon';
   return 'open';
-}
-
-export type EligibilityHint = 'eligible' | 'not_yet' | 'unknown';
-
-/**
- * A hint, never a blocker: the catalogue shows it, and the student can still
- * save anything. `unknown` when the student has not told us their year.
- */
-export function eligibilityHint(
-  listingYears: readonly AcademicYear[],
-  studentYear: AcademicYear | null | undefined,
-): EligibilityHint {
-  if (studentYear === null || studentYear === undefined) return 'unknown';
-  // A listing that states no years cannot say whether the student qualifies.
-  if (listingYears.length === 0) return 'unknown';
-  return listingYears.includes(studentYear) ? 'eligible' : 'not_yet';
 }
 
 /**

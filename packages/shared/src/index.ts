@@ -1,7 +1,7 @@
 export * from './domain.js';
 export * from './schemas.js';
 
-import type { AcademicYear, ListingType, TrackerStatus, UserRole } from './domain.js';
+import type { ListingType, UserRole } from './domain.js';
 
 /** Shapes the API returns. Dates are ISO-8601 strings on the wire. */
 
@@ -10,7 +10,6 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
-  academicYear: AcademicYear | null;
 }
 
 export interface ListingDto {
@@ -28,28 +27,9 @@ export interface ListingDto {
   logoUrl: string | null;
   /** The organisation's own application page, when known. */
   applyUrl: string | null;
-  eligibilityYears: AcademicYear[];
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface TrackerEventDto {
-  id: string;
-  fromStatus: TrackerStatus | null;
-  toStatus: TrackerStatus;
-  note: string | null;
-  at: string;
-}
-
-export interface TrackerEntryDto {
-  id: string;
-  listingId: string;
-  status: TrackerStatus;
-  createdAt: string;
-  updatedAt: string;
-  listing: ListingDto;
-  events: TrackerEventDto[];
 }
 
 export interface ExtractionDraftDto {
@@ -64,7 +44,6 @@ export interface ExtractionDraftDto {
     city: string;
     description: string;
     deadline: string;
-    eligibilityYears: AcademicYear[];
   };
   /** Fields the extractor could not fill from the pasted text. */
   missing: string[];

@@ -96,8 +96,6 @@ describe('directory import', () => {
     ({ prisma } = await import('../src/db.js'));
     const { buildApp } = await import('../src/app.js');
 
-    await prisma.statusEvent.deleteMany();
-    await prisma.trackerEntry.deleteMany();
     await prisma.aiExtractionDraft.deleteMany();
     await prisma.listing.deleteMany();
     app = await buildApp({ logger: false });
@@ -129,11 +127,10 @@ describe('directory import', () => {
       deadline: '2027-01-20',
       registrationClosed: false,
       applyUrl: 'https://career.elm.sa/elm/go/Coop-Trainee-and-Training-Programs/7792200/',
-      eligibilityYears: [],
     });
     expect(elm.logoUrl).toMatch(/^\/api\/listings\/.+\/logo\?v=\d+$/);
 
-    // Nothing in what students see points back at the directory.
+    // Nothing the public sees points back at the directory.
     expect(JSON.stringify(items)).not.toContain('dir.example');
 
     const qiddiya = items.find((item) => item.organisation === 'شركة القدية للاستثمار')!;

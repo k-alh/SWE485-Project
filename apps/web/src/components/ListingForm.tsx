@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ACADEMIC_YEARS, LISTING_TYPES, listingInputSchema } from '@talea/shared';
-import type { AcademicYear, ListingDto, ListingInput, ListingType } from '@talea/shared';
-import { TYPE_LABELS, fieldLabel, translateMessage, yearLabel } from '../lib/ar.js';
+import { LISTING_TYPES, listingInputSchema } from '@talea/shared';
+import type { ListingDto, ListingInput, ListingType } from '@talea/shared';
+import { TYPE_LABELS, fieldLabel, translateMessage } from '../lib/ar.js';
 
 export interface ListingFormValues {
   title: string;
@@ -11,7 +11,6 @@ export interface ListingFormValues {
   city: string;
   description: string;
   deadline: string;
-  eligibilityYears: AcademicYear[];
 }
 
 export function emptyFormValues(): ListingFormValues {
@@ -22,7 +21,6 @@ export function emptyFormValues(): ListingFormValues {
     city: '',
     description: '',
     deadline: '',
-    eligibilityYears: [4],
   };
 }
 
@@ -34,7 +32,6 @@ export function toFormValues(listing: ListingDto): ListingFormValues {
     city: listing.city,
     description: listing.description,
     deadline: listing.deadline ? listing.deadline.slice(0, 10) : '',
-    eligibilityYears: [...listing.eligibilityYears],
   };
 }
 
@@ -47,11 +44,6 @@ interface ListingFormProps {
   flagged?: string[];
   onSubmit: (input: ListingInput) => Promise<void>;
 }
-
-const YEAR_OPTIONS = ACADEMIC_YEARS.map((year) => ({
-  value: year,
-  label: yearLabel(year),
-}));
 
 export function ListingForm({
   initial,
@@ -67,15 +59,6 @@ export function ListingForm({
 
   const set = <K extends keyof ListingFormValues>(key: K, value: ListingFormValues[K]) => {
     setValues((previous) => ({ ...previous, [key]: value }));
-  };
-
-  const toggleYear = (year: AcademicYear) => {
-    setValues((previous) => ({
-      ...previous,
-      eligibilityYears: previous.eligibilityYears.includes(year)
-        ? previous.eligibilityYears.filter((item) => item !== year)
-        : [...previous.eligibilityYears, year],
-    }));
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -226,22 +209,6 @@ export function ListingForm({
         {fieldError('description')}
       </div>
 
-      <fieldset className="form__row" style={{ border: 'none', padding: 0, margin: 0 }}>
-        <legend className="field__label">السنوات المؤهلة</legend>
-        <div className="checkbox-row">
-          {YEAR_OPTIONS.map((option) => (
-            <label className="checkbox" key={String(option.value)}>
-              <input
-                type="checkbox"
-                checked={values.eligibilityYears.includes(option.value)}
-                onChange={() => toggleYear(option.value)}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-        {fieldError('eligibilityYears')}
-      </fieldset>
 
       {serverError && (
         <div className="callout callout--error" role="alert">
