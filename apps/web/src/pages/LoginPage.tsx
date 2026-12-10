@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth.js';
+import { BrandMark } from '../components/BrandMark.js';
 
 /** Admin sign-in. The public site needs no account; this page is linked from the footer. */
 export function LoginPage() {
@@ -35,7 +36,7 @@ export function LoginPage() {
     <div className="auth-wrap">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/brand/talea-mark-64.png" alt="" width={36} height={36} style={{ borderRadius: 9 }} />
+          <BrandMark size={40} />
           <div>
             <h1 style={{ fontSize: '1.5rem' }}>دخول المشرف</h1>
             <p className="panel__note">لإدارة الفرص في طليعة. تصفّح الموقع لا يحتاج إلى حساب.</p>
