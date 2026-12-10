@@ -1,10 +1,24 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
-import { TYPE_LABELS, cityLabel, formatDate } from '../lib/ar.js';
+import { BriefcaseIcon, CalendarIcon, PinIcon, ShieldIcon } from '../components/Icons.js';
+import { TYPE_LABELS, cityLabel, formatDate, orgInitial } from '../lib/ar.js';
+
+function InfoTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="info-tile">
+      <span className="info-tile__icon">{icon}</span>
+      <span className="info-tile__text">
+        <span className="info-tile__label">{label}</span>
+        <span className="info-tile__value">{value}</span>
+      </span>
+    </div>
+  );
+}
 
 export function ListingPage() {
   const { id } = useParams<{ id: string }>();
@@ -65,65 +79,93 @@ export function ListingPage() {
   const logo = listing.logoUrl;
   const closed = listingStatus(listing) === 'closed';
 
+  const deadlineText =
+    listing.registrationClosed && !listing.deadline ? 'انتهى التسجيل' : formatDate(listing.deadline);
+
   return (
     <>
-      <Link className="back-link" to="/">
-        <span aria-hidden="true">→</span> كل الفرص
-      </Link>
+      <nav className="breadcrumb" aria-label="مسار التنقل">
+        <Link to="/">الفرص</Link>
+        <span aria-hidden="true">‹</span>
+        <span aria-current="page" dir="auto">
+          {listing.organisation}
+        </span>
+      </nav>
 
       <article className="detail">
         <header className="detail__head">
-          <p className="detail__org detail__org--link">
-            {logo && <img className="detail__logo" src={logo} alt="" width={46} height={46} decoding="async" />}
-            <span dir="auto">{listing.organisation}</span>
-          </p>
-          <h1 className="detail__title" dir="auto">
-            {listing.title}
-          </h1>
-          <div className="card__meta">
-            <span className="pill pill--type">{TYPE_LABELS[listing.type]}</span>
-            {listing.city && <span>{cityLabel(listing.city)}</span>}
-            <DeadlinePill deadline={listing.deadline} registrationClosed={listing.registrationClosed} />
+          {logo ? (
+            <img className="detail__logo" src={logo} alt="" width={88} height={88} decoding="async" />
+          ) : (
+            <span className="monogram monogram--large" aria-hidden="true">
+              {orgInitial(listing.organisation)}
+            </span>
+          )}
+          <div className="detail__head-text">
+            <p className="detail__org" dir="auto">
+              {listing.organisation}
+            </p>
+            <h1 className="detail__title" dir="auto">
+              {listing.title}
+            </h1>
+            <div className="card__meta">
+              <DeadlinePill deadline={listing.deadline} registrationClosed={listing.registrationClosed} />
+              <span className="pill pill--type">{TYPE_LABELS[listing.type]}</span>
+            </div>
           </div>
         </header>
 
-        <p className="prose" dir="auto">
-          {listing.description}
-        </p>
-
-        <aside className="side-panel" aria-label="الموعد والتقديم">
-          <div className="side-panel__row">
-            <span className="side-panel__label">آخر موعد للتقديم</span>
-            <span>{listing.registrationClosed && !listing.deadline ? 'انتهى التسجيل' : formatDate(listing.deadline)}</span>
-          </div>
-
-          <div className="side-panel__row">
-            <span className="side-panel__label">المدينة</span>
-            <span>{listing.city ? cityLabel(listing.city) : 'غير محددة'}</span>
-          </div>
-
-          <div className="side-panel__row">
-            <span className="side-panel__label">النوع</span>
-            <span>{TYPE_LABELS[listing.type]}</span>
-          </div>
-
-          {listing.applyUrl && (
-            <div className="side-panel__action">
-              <a
-                className={`btn ${closed ? 'btn--ghost' : 'btn--primary'}`}
-                href={listing.applyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {closed ? 'صفحة التقديم الرسمية' : 'التقديم الرسمي'} <span aria-hidden="true">↖</span>
-              </a>
+        <div className="detail__layout">
+          <div className="detail__main">
+            <div className="info-tiles">
+              <InfoTile icon={<CalendarIcon size={20} />} label="آخر موعد للتقديم" value={deadlineText} />
+              <InfoTile
+                icon={<PinIcon size={20} />}
+                label="المدينة"
+                value={listing.city ? cityLabel(listing.city) : 'غير محددة'}
+              />
+              <InfoTile icon={<BriefcaseIcon size={20} />} label="النوع" value={TYPE_LABELS[listing.type]} />
             </div>
-          )}
 
-          <p className="field__hint">
-            لا تقدّم طليعة الطلبات نيابةً عنك. يتم التقديم عبر موقع الجهة نفسها، فتحقّق من التفاصيل هناك.
-          </p>
-        </aside>
+            {listing.description && (
+              <section className="section-card" aria-labelledby="about-heading">
+                <h2 id="about-heading">عن البرنامج</h2>
+                <p className="prose" dir="auto">
+                  {listing.description}
+                </p>
+              </section>
+            )}
+          </div>
+
+          <aside className="detail__aside" aria-label="التقديم">
+            <div className="apply-card">
+              <h2>التقديم الرسمي</h2>
+              <p>
+                لا تقدّم طليعة الطلبات نيابةً عنك. يتم التقديم عبر موقع الجهة نفسها، فتحقّق من التفاصيل
+                هناك.
+              </p>
+              {listing.applyUrl ? (
+                <a
+                  className={`btn btn--large btn--block ${closed ? 'btn--ghost' : 'btn--primary'}`}
+                  href={listing.applyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {closed ? 'صفحة التقديم الرسمية' : 'التقديم الرسمي'} <span aria-hidden="true">↖</span>
+                </a>
+              ) : (
+                <p>لا يوجد رابط تقديم لهذه الفرصة بعد.</p>
+              )}
+              <Link className="btn btn--ghost btn--large btn--block" to="/">
+                كل الفرص
+              </Link>
+            </div>
+            <p className="source-note">
+              <ShieldIcon size={16} />
+              <span>المعلومات من الصفحة الرسمية للجهة، وتُحدَّث يوميًا.</span>
+            </p>
+          </aside>
+        </div>
       </article>
     </>
   );

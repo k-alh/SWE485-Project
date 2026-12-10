@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.js';
+import { BrandMark } from './BrandMark.js';
 import { ThemeToggle } from './ThemeToggle.js';
 
 export function Layout() {
@@ -39,14 +40,7 @@ export function Layout() {
       <header className="topbar">
         <div className="topbar__inner">
           <Link to="/" className="wordmark" aria-label="طليعة — الصفحة الرئيسية">
-            <img
-              className="wordmark__mark"
-              src="/brand/talea-mark-64.png"
-              alt=""
-              width={30}
-              height={30}
-              decoding="async"
-            />
+            <BrandMark />
             <span>طليعة</span>
           </Link>
 
@@ -85,11 +79,17 @@ export function Layout() {
 
       <footer className="footer">
         <div className="footer__inner">
-          <p>
-            طليعة نموذج أولي لمشروع دراسي. تُحدَّث فرص التدريب التعاوني يوميًا من مصادر عامة، ولا
-            يتم تقديم أي طلبات من خلال المنصة — التقديم يكون عبر صفحة الجهة الرسمية.
-          </p>
-          <p>
+          <div className="footer__brand">
+            <span className="footer__wordmark">
+              <BrandMark />
+              طليعة
+            </span>
+            <p>
+              طليعة نموذج أولي لمشروع دراسي. تُحدَّث فرص التدريب التعاوني يوميًا من مصادر عامة، ولا
+              يتم تقديم أي طلبات من خلال المنصة — التقديم يكون عبر صفحة الجهة الرسمية.
+            </p>
+          </div>
+          <p className="footer__meta">
             © {new Date().getFullYear()} طليعة
             {!user && (
               <>
