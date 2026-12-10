@@ -1,6 +1,6 @@
 # ADR 0003 — Extraction produces a draft that a human approves, never a published listing
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR 0004
 - **Date:** 2026-11-11
 - **Deciders:** Talea author
 - **Requirements:** FR-9, FR-7, R2, R3

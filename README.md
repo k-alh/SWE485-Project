@@ -4,8 +4,9 @@ A student CO-OP and graduate development opportunity tracker for Saudi universit
 students. Talea keeps the listing board and the application pipeline in one place:
 students browse opportunities, save the ones that fit their year, and move each
 application through **saved → applied → interview → offer**, with **rejected** as an
-exit. An admin turns pasted opportunity text into a reviewed listing with an AI
-extractor that never publishes on its own.
+exit. An admin pastes opportunity text and the AI extracts and publishes it; anything
+doubtful (injected instructions, missing fields, duplicates, past deadlines) is held for
+review instead. The interface is Arabic and right-to-left.
 
 Synthetic data only. Talea does not scrape, does not submit applications, and does
 not send email.
@@ -26,15 +27,18 @@ TypeScript throughout.
 
 - **Web** — React 18 + Vite, React Router
 - **API** — Fastify 5, Zod validation, bcrypt + httpOnly session cookies
-- **Data** — SQLite via Prisma
+- **Data** — PostgreSQL via Prisma (engine-free client + `pg` adapter); Neon on Vercel
 - **Tests** — Vitest (shared domain + API), Playwright (browser)
 - **CI** — GitHub Actions: typecheck, tests, build, gitleaks
 
 ## Quick start
 
 ```bash
+docker run -d --name talea-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
+docker exec talea-pg createdb -U postgres talea
+docker exec talea-pg createdb -U postgres talea_test   # used by npm test
 npm install
-cp .env.example apps/api/.env     # then set SESSION_SECRET
+cp .env.example apps/api/.env     # then set SESSION_SECRET (and AI_API_KEY if you have one)
 npm run setup                     # prisma db push + seed
 npm run dev                       # API :3000, web :5173
 ```
@@ -51,9 +55,31 @@ plus the two demo accounts below.
 
 ### Environment
 
-Copy `.env.example` to `apps/api/.env`. Only two variables matter for a local run:
-`DATABASE_URL` and `SESSION_SECRET`. `AI_PROVIDER=mock` is the default and needs no
-key; setting it to `openai` requires `OPENAI_API_KEY` and is not exercised by CI.
+Copy `.env.example` to `apps/api/.env`. For a local run you need `DATABASE_URL` and
+`SESSION_SECRET`. The AI is used automatically when `AI_API_KEY` is set; it talks to any
+OpenAI-compatible gateway (`AI_BASE_URL`, `AI_MODEL`, defaulting to the DevAI gateway and
+`DeepSeek-V4.1-Flash`). Without a key the offline extractor runs, which is what CI uses.
+
+## Deploying to Vercel
+
+The repository deploys as **one Vercel project with two services** (`vercel.json`):
+`web` (Vite, `apps/web`) serves every path, and `api` (Fastify, `apps/api`) serves `/api/*`.
+
+1. Import the repo in Vercel, keep **Root Directory** `./` and the **Services** preset.
+2. *Storage → Create → Neon (Postgres)* and connect it to the project. This sets
+   `DATABASE_URL` (and `DATABASE_URL_UNPOOLED`).
+3. *Settings → Environment Variables* (Production and Preview):
+
+   | Name | Value |
+   | --- | --- |
+   | `SESSION_SECRET` | 64 hex chars: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | `SEED_ADMIN_PASSWORD` | the admin password for the first deploy |
+   | `AI_API_KEY` | your gateway key |
+   | `AI_BASE_URL` | `https://ai-gateway.seai-x.com/inference/v1` (optional, this is the default) |
+   | `AI_MODEL` | `DeepSeek-V4.1-Flash` (optional, this is the default) |
+
+4. Deploy. The api build applies the schema (`prisma db push`) and seeds demo data only
+   when the database is empty, so redeploys never overwrite listings.
 
 ## Scripts
 
@@ -99,7 +125,7 @@ only place that enforces them.
 
 ## Known limits
 
-- SQLite and a single API process: fine for a course project, not for a cohort of thousands.
+- One Postgres database and a serverless API: fine for a course project; Neon's free tier sleeps when idle, so the first request after a pause is slower.
 - Sessions live in the database and expire after 7 days; there is no refresh flow.
 - The mock extractor is rule-based. It is deterministic and testable, not clever.
 - Deadline status is computed in the client from a date string; the API filters on the

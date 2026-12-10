@@ -2,7 +2,7 @@
 
 **Requirements:** FR-7, FR-9, R2, R3
 **Screens:** `/admin`
-**Status:** implemented with the mock provider; the OpenAI path exists but is not exercised by CI
+**Status:** implemented; OpenAI-compatible provider (DevAI gateway by default) with auto-publish, offline extractor in CI
 
 ## Purpose
 
@@ -21,14 +21,20 @@ with a person.
 ## Flow
 
 ```
-paste text ──▶ POST /api/admin/extractions ──▶ draft (fields, missing, flagged, provider)
+paste text ──▶ POST /api/admin/extractions ──▶ AI fields + hold checks
                                                      │
-                                            admin corrects the form
-                                                     │
-                                     POST /api/admin/listings ──▶ published listing
+                       no hold reason ───────────────┼──────────── any hold reason
+                              │                                          │
+                   listing published (201,                  draft + holdReasons (201,
+                   published: true)                         published: false)
+                                                                         │
+                                                          admin corrects the form
+                                                                         │
+                                                  POST /api/admin/listings ──▶ published
 ```
 
-Nothing is published by the extraction step. The draft is a form pre-fill.
+Hold reasons: `flagged`, `missing`, `invalid`, `closed`, `duplicate`, `ai_unavailable`,
+`manual` (the admin unticked auto-publish). See ADR 0004.
 
 ## Behaviour rules
 
@@ -38,9 +44,9 @@ Nothing is published by the extraction step. The draft is a form pre-fill.
 | Missing is reported | A field with no evidence is listed in `missing` and left empty | FR-9 |
 | No invention | The extractor does not fill a field it cannot find in the text | FR-9 |
 | Labels are not description | `Type:`, `Eligibility:`, `Deadline:` lines are consumed, not copied into the body | FR-9 |
-| Draft is not a listing | Extraction writes no listing row | FR-9 |
+| Clean result publishes | With no hold reason the extraction route creates the listing and marks the draft approved | FR-9 |
 | One create path | The admin's submit uses the ordinary create route and its dedupe | FR-7 |
-| Provider is configuration | `AI_PROVIDER=mock` (default) or `openai` with `OPENAI_API_KEY` | NFR-4 |
+| Provider is configuration | `AI_API_KEY` + `AI_BASE_URL` + `AI_MODEL` (OpenAI-compatible); no key → offline extractor | NFR-4 |
 | Admin only | Students get 403 on both routes | FR-10 |
 
 ## Extraction contract
@@ -77,5 +83,5 @@ Nothing is published by the extraction step. The draft is a form pre-fill.
 
 ## Out of scope
 
-Fetching a URL, reading a PDF or an image, editing the draft server-side, auto-publishing,
-and any model training or fine-tuning.
+Fetching a URL, reading a PDF or an image, editing the draft server-side, and any model
+training or fine-tuning.

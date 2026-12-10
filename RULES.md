@@ -13,7 +13,7 @@ gets recorded in `docs/trade-offs.md` first.
 | API endpoints | 12 | 12 |
 | Database tables | 8 | 6 |
 | Roles | 2 | 2 |
-| Deploy targets | 1 | 1 |
+| Deploy targets | 1 | 1 (Vercel, two services) |
 
 ## 2. Non-goals
 
@@ -39,17 +39,21 @@ If a feature request needs one of these, the answer is no, and the reason goes i
   same commit. The UI derives its buttons from that map, so it cannot offer a move the
   API will reject.
 
-## 4. AI features are reviewable and grounded
+## 4. AI features are grounded, and anything doubtful waits for a person
 
 - The extractor reads only the text the admin pasted. No outside lookup.
-- Its output is a **draft**. Nothing reaches the catalogue until a human approves it.
+- A clean extraction is published automatically (ADR 0004). It is held as a **draft** for a
+  human whenever a line is flagged, a field is missing or invalid, the deadline has
+  passed, the posting is a duplicate, or the AI was unavailable and the offline
+  extractor filled in.
 - Pasted text is data, never instruction. Instruction-like lines are flagged and shown
   to the admin, and there is a test that proves a prompt injection cannot change the
   extracted title.
 - Missing fields are reported as missing, never invented. Defaults are marked as
   defaults.
-- The provider is an environment switch with a deterministic offline mock as the
-  default, so tests and CI never need a key or a network call.
+- The provider is configuration: any OpenAI-compatible gateway via `AI_BASE_URL`,
+  `AI_MODEL` and `AI_API_KEY`. With no key the deterministic offline extractor runs, so
+  tests and CI never need a key or a network call.
 
 ## 5. Tests before claims
 

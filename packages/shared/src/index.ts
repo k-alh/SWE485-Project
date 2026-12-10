@@ -64,7 +64,38 @@ export interface ExtractionDraftDto {
   missing: string[];
   /** Text that looked like an instruction to the model rather than listing data. */
   flaggedInstructions: string[];
+  /** draft = waiting for the admin; approved = published (automatically or by hand). */
+  status: 'draft' | 'approved' | 'discarded';
   createdAt: string;
+}
+
+/**
+ * Why an AI extraction was held for review instead of being published:
+ *  flagged      the text contained instruction-like lines
+ *  missing      a required field had no evidence in the text
+ *  invalid      the extracted fields failed listing validation
+ *  duplicate    the same organisation, title and deadline already exist
+ *  closed       the deadline has already passed
+ *  ai_unavailable  the AI call failed and the offline extractor filled in
+ *  manual       the admin turned auto-publish off for this paste
+ */
+export type ExtractionHoldReason =
+  | 'flagged'
+  | 'missing'
+  | 'invalid'
+  | 'duplicate'
+  | 'closed'
+  | 'ai_unavailable'
+  | 'manual';
+
+export interface ExtractionOutcomeDto {
+  draft: ExtractionDraftDto;
+  /** True when the listing went straight into the catalogue. */
+  published: boolean;
+  listing: ListingDto | null;
+  holdReasons: ExtractionHoldReason[];
+  /** Set for a duplicate hold: the listing that already exists. */
+  existingListingId: string | null;
 }
 
 export interface ApiErrorBody {

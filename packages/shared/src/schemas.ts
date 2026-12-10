@@ -92,6 +92,8 @@ export const extractionRequestSchema = z.object({
     .trim()
     .min(20, 'Paste at least 20 characters of listing text.')
     .max(8000, 'Paste at most 8000 characters.'),
+  /** Publish straight to the catalogue when nothing needs a human. Defaults to true. */
+  autoPublish: z.boolean().optional(),
 });
 
 export const extractionApproveSchema = z.object({

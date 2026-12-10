@@ -77,12 +77,14 @@ disappear from the student catalogue but stay visible to the admin.
 *Acceptance*: after archiving, a student catalogue query returns no items of that type;
 the admin's query with `includeArchived` returns the listing.
 
-### FR-9 — AI extraction produces a reviewable draft
+### FR-9 — AI extraction publishes clean postings and holds the rest for review
 
-An admin pastes raw text and receives a draft: extracted fields, a list of fields it
-could not find, a list of instruction-like lines it refused to act on, and the provider
-that produced it. Approving the draft publishes a listing; nothing is published
-automatically.
+An admin pastes raw text (Arabic or English) and the AI returns extracted fields, a list
+of fields it could not find, a list of instruction-like lines it refused to act on, and
+the provider that produced it. When nothing needs a person — no flagged lines, no missing
+field, valid fields, a deadline still open, no duplicate, and a real AI result rather
+than the offline fallback — the listing is published straight away (ADR 0004). Otherwise
+it is held as a draft with its hold reasons, and approving the draft publishes it.
 
 *Acceptance*: a well-formed posting yields title, organisation, type, city, deadline,
 eligibility years and a description that excludes label lines; a posting with no

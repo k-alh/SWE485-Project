@@ -23,22 +23,47 @@ if (isProduction && sessionSecret.length < 32) {
   throw new Error('SESSION_SECRET must be set to at least 32 characters in production.');
 }
 
+/**
+ * AI provider settings. Any OpenAI-compatible chat-completions endpoint works
+ * (OpenAI itself, DeepSeek, the DevAI gateway, a local server). The key only ever
+ * comes from the environment.
+ *
+ *   AI_PROVIDER   "openai-compatible" or "mock". Defaults to openai-compatible
+ *                 when a key is present, otherwise the offline mock.
+ *   AI_API_KEY    the key (OPENAI_API_KEY is still read for older setups)
+ *   AI_BASE_URL   e.g. https://ai-gateway.seai-x.com/inference/v1
+ *   AI_MODEL      e.g. DeepSeek-V4.1-Flash
+ */
+function resolveAiConfig() {
+  const apiKey = (process.env.AI_API_KEY ?? process.env.OPENAI_API_KEY ?? '').trim();
+  const requested = (process.env.AI_PROVIDER ?? '').trim().toLowerCase();
+  const provider =
+    requested === 'mock'
+      ? 'mock'
+      : requested === 'openai' || requested === 'openai-compatible' || (!requested && apiKey)
+        ? 'openai-compatible'
+        : 'mock';
+  return {
+    provider: provider as 'mock' | 'openai-compatible',
+    apiKey,
+    baseUrl: (process.env.AI_BASE_URL ?? 'https://ai-gateway.seai-x.com/inference/v1').replace(/\/+$/, ''),
+    model: process.env.AI_MODEL ?? process.env.OPENAI_MODEL ?? 'DeepSeek-V4.1-Flash',
+    timeoutMs: intFromEnv('AI_TIMEOUT_MS', 30000),
+  };
+}
+
 export const config = {
   nodeEnv,
   isProduction,
   port: intFromEnv('PORT', 3000),
-  databaseUrl: process.env.DATABASE_URL ?? 'file:./dev.db',
+  databaseUrl: process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5432/talea',
   session: {
     cookieName: 'talea_session',
     // Dev fallback keeps a fresh clone runnable; production requires a real secret.
     secret: sessionSecret || 'dev-only-insecure-secret-do-not-ship',
     ttlDays: 7,
   },
-  ai: {
-    provider: (process.env.AI_PROVIDER ?? 'mock').toLowerCase(),
-    openAiKey: process.env.OPENAI_API_KEY ?? '',
-    openAiModel: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
-  },
+  ai: resolveAiConfig(),
   seed: {
     adminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@talea.test',
     adminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'admin12345',
