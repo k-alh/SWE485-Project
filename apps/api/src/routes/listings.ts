@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/index.js';
 import { listingQuerySchema, listingStatus } from '@talea/shared';
 import { getCurrentUser } from '../auth.js';
 import { prisma } from '../db.js';

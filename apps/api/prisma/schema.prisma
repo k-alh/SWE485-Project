@@ -8,6 +8,9 @@
 generator client {
   provider   = "prisma-client-js"
   engineType = "client"
+  // Generated inside the api package, not node_modules: on Vercel the web service's
+  // `npm ci` reinstalls node_modules after the api build and would wipe it.
+  output     = "../generated/prisma"
 }
 
 datasource db {

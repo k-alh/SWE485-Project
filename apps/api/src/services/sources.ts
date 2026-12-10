@@ -1,6 +1,6 @@
 import type { ExtractionHoldReason, SourceItemDto, SourceRunSummaryDto } from '@talea/shared';
 import { buildDedupeKey, deadlineStatus, listingInputSchema } from '@talea/shared';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/index.js';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { aiConfigured, canonicalCity, chatJson, flagInstructions, normaliseModelOutput } from './extractor.js';

@@ -1,4 +1,4 @@
-import type { Listing } from '@prisma/client';
+import type { Listing } from '../../generated/prisma/index.js';
 import type { ListingDto, ListingType } from '@talea/shared';
 
 /** A deadline is a day, not an instant — stored at UTC midnight. Null means open-ended. */
