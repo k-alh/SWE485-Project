@@ -119,7 +119,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
     const title = patch.title ?? existing.title;
     const organisation = patch.organisation ?? existing.organisation;
-    const deadline = patch.deadline ? deadlineToDate(patch.deadline) : existing.deadline;
+    const deadline = patch.deadline !== undefined ? deadlineToDate(patch.deadline) : existing.deadline;
     const key = buildDedupeKey(organisation, title, deadline);
 
     try {

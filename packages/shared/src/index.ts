@@ -20,12 +20,16 @@ export interface ListingDto {
   type: ListingType;
   city: string;
   description: string;
-  /** ISO-8601 date, e.g. "2026-12-01T00:00:00.000Z" */
-  deadline: string;
+  /** Day, e.g. "2026-12-01"; null when the posting states no deadline. */
+  deadline: string | null;
+  /** Closed by the organisation even if no date is known. */
+  registrationClosed: boolean;
+  /** Logo served by the API for imported organisations, or null. */
+  logoUrl: string | null;
+  /** The organisation's own application page, when known. */
+  applyUrl: string | null;
   eligibilityYears: AcademicYear[];
   isActive: boolean;
-  /** Original posting, for listings published by the daily source check. */
-  sourceUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -121,6 +125,8 @@ export interface SourceRunSummaryDto {
   error: string | null;
   found: number;
   published: number;
+  /** Already in Talea and refreshed (deadline, status, link). */
+  updated: number;
   skipped: number;
 }
 

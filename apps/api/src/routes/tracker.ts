@@ -7,9 +7,10 @@ import { prisma } from '../db.js';
 import { conflict, notFound } from '../errors.js';
 import { toListingDto } from '../services/listings.js';
 
-type EntryWithRelations = Prisma.TrackerEntryGetPayload<{
-  include: { listing: true; events: true };
-}>;
+type EntryWithRelations = Omit<
+  Prisma.TrackerEntryGetPayload<{ include: { listing: true; events: true } }>,
+  'listing'
+> & { listing: Parameters<typeof toListingDto>[0] };
 
 function toTrackerDto(entry: EntryWithRelations) {
   return {

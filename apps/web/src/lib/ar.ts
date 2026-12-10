@@ -133,7 +133,8 @@ export function translateMessage(message: string, code?: string): string {
 }
 
 /** Arabic text, Gregorian calendar, Western digits — matches the reference design. */
-export function formatDate(iso: string): string {
+export function formatDate(iso: string | null): string {
+  if (!iso) return 'غير محدد — التسجيل مفتوح';
   return new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
     day: 'numeric',
     month: 'long',

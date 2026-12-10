@@ -54,7 +54,10 @@ export const listingInputSchema = z.object({
   type: listingTypeSchema,
   city: z.string().trim().min(2, 'City is required.').max(80),
   description: z.string().trim().min(20, 'Description needs at least 20 characters.').max(4000),
-  deadline: isoDay,
+  /** Empty or null means "open, no stated deadline". */
+  deadline: z
+    .union([isoDay, z.literal(''), z.null()])
+    .transform((value) => (value ? value : null)),
   eligibilityYears: z
     .array(academicYearSchema)
     .min(1, 'Pick at least one eligible year.')

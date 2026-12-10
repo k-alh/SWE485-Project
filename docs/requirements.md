@@ -95,10 +95,12 @@ returned in `flaggedInstructions` and does not change the title.
 
 ### FR-11 — Daily source check publishes new listings automatically
 
-Once a day the system reads each configured public source page and publishes new CO-OP and
-graduate-programme postings that have a title, organisation, city, type and an open
-deadline, each linking back to its original. Incomplete, expired, duplicate or
-injection-tainted postings are skipped and listed for the admin.
+Once a day the system reads each configured public source page. From a CO-OP directory it
+imports every organisation with its logo, city, deadline (or "open, no deadline"),
+registration state, official application link and introduction, and refreshes them on later
+runs. From other pages the AI publishes complete CO-OP and graduate-programme postings with
+an open deadline. Incomplete, duplicate or injection-tainted postings are skipped and listed
+for the admin.
 
 *Acceptance*: see `specs/sources/SPEC.md`.
 ### FR-10 — Roles are enforced on the server

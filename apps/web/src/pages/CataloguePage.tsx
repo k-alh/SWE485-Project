@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { deadlineStatus } from '@talea/shared';
+import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { useAuth } from '../auth.js';
@@ -149,7 +149,7 @@ export function CataloguePage() {
           </div>
           <div className="stat">
             <span className="stat__value">
-              {items.filter((item) => deadlineStatus(item.deadline) === 'closing_soon').length}
+              {items.filter((item) => listingStatus(item) === 'closing_soon').length}
             </span>
             <span className="stat__label">تُغلق خلال أيام</span>
           </div>

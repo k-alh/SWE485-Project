@@ -15,12 +15,16 @@ export function serializeEligibility(years: readonly AcademicYear[]): string {
   return [...new Set(years)].sort((a, b) => order(a) - order(b)).join(',');
 }
 
-/** A deadline is a day, not an instant — stored at UTC midnight. */
-export function deadlineToDate(day: string): Date {
-  return new Date(`${day}T00:00:00.000Z`);
+/** A deadline is a day, not an instant — stored at UTC midnight. Null means open-ended. */
+export function deadlineToDate(day: string): Date;
+export function deadlineToDate(day: string | null): Date | null;
+export function deadlineToDate(day: string | null): Date | null {
+  return day ? new Date(`${day}T00:00:00.000Z`) : null;
 }
 
-export function toListingDto(listing: Listing): ListingDto {
+type ListingRow = Omit<Listing, 'logoData'> & { logoData?: Listing['logoData'] };
+
+export function toListingDto(listing: ListingRow): ListingDto {
   return {
     id: listing.id,
     title: listing.title,
@@ -29,10 +33,12 @@ export function toListingDto(listing: Listing): ListingDto {
     city: listing.city,
     description: listing.description,
     // Day precision: a full timestamp would shift the day for clients east or west of UTC.
-    deadline: listing.deadline.toISOString().slice(0, 10),
+    deadline: listing.deadline ? listing.deadline.toISOString().slice(0, 10) : null,
+    registrationClosed: listing.registrationClosed,
+    logoUrl: listing.logoType ? `/api/listings/${listing.id}/logo?v=${listing.updatedAt.getTime()}` : null,
+    applyUrl: listing.applyUrl ?? null,
     eligibilityYears: parseEligibility(listing.eligibilityYears),
     isActive: listing.isActive,
-    sourceUrl: listing.sourceUrl ?? null,
     createdAt: listing.createdAt.toISOString(),
     updatedAt: listing.updatedAt.toISOString(),
   };

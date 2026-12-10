@@ -186,6 +186,11 @@ const ARABIC_CITIES: ReadonlyArray<[string, (typeof CITIES)[number]]> = [
   ['القصيم', 'Qassim'],
 ];
 
+/** English canonical name for a Saudi city written in English or Arabic, else the input. */
+export function canonicalCity(text: string): string {
+  return inferCities(text)[0] ?? text.trim();
+}
+
 function inferCities(text: string): string[] {
   const found: string[] = CITIES.filter((city) => new RegExp(`\\b${city}\\b`, 'i').test(text));
   for (const [arabic, english] of ARABIC_CITIES) {

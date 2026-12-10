@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ALLOWED_TRANSITIONS, TRACKER_STATUSES, deadlineStatus } from '@talea/shared';
+import { ALLOWED_TRANSITIONS, TRACKER_STATUSES, listingStatus } from '@talea/shared';
 import type { TrackerEntryDto, TrackerStatus } from '@talea/shared';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
@@ -101,7 +101,7 @@ export function TrackerPage() {
 
                 {columnEntries.map((entry) => {
                   const nextStatuses = ALLOWED_TRANSITIONS[entry.status];
-                  const closed = deadlineStatus(entry.listing.deadline) === 'closed';
+                  const closed = listingStatus(entry.listing) === 'closed';
                   return (
                     <article className="entry" key={entry.id}>
                       <span className="entry__org" dir="auto">{entry.listing.organisation}</span>
@@ -113,7 +113,7 @@ export function TrackerPage() {
                         {closed ? (
                           <span className="pill pill--closed">مغلقة</span>
                         ) : (
-                          <DeadlinePill deadline={entry.listing.deadline} />
+                          <DeadlinePill deadline={entry.listing.deadline} registrationClosed={entry.listing.registrationClosed} />
                         )}
                       </div>
 

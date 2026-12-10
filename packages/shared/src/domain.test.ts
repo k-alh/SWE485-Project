@@ -4,6 +4,7 @@ import {
   DomainError,
   assertTransition,
   buildDedupeKey,
+  listingStatus,
   canTransition,
   deadlineStatus,
   daysUntil,
@@ -111,5 +112,20 @@ describe('dedupe key', () => {
     const a = buildDedupeKey('STC', 'GDP', '2026-12-01');
     const b = buildDedupeKey('Mobily', 'GDP', '2026-12-01');
     expect(a).not.toBe(b);
+  });
+});
+
+describe('Arabic dedupe and open-ended listings', () => {
+  it('keeps Arabic letters so different Arabic listings do not collide', () => {
+    const a = buildDedupeKey('شركة علم', 'برنامج التدريب التعاوني', '2027-01-20');
+    const b = buildDedupeKey('طيران أديل', 'برنامج التدريب التعاوني', '2027-01-20');
+    expect(a).not.toBe(b);
+    expect(buildDedupeKey('شركة  علم', 'برنامجُ التدريب', null)).toBe(buildDedupeKey('شركة علم', 'برنامج التدريب', null));
+  });
+
+  it('treats no deadline as open and an organisation-closed listing as closed', () => {
+    expect(listingStatus({ deadline: null })).toBe('open');
+    expect(listingStatus({ deadline: null, registrationClosed: true })).toBe('closed');
+    expect(listingStatus({ deadline: '2999-01-01', registrationClosed: true })).toBe('closed');
   });
 });

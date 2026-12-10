@@ -78,7 +78,7 @@ The repository deploys as **one Vercel project with two services** (`vercel.json
    | `AI_BASE_URL` | `https://ai-gateway.seai-x.com/inference/v1` (optional, this is the default) |
    | `AI_MODEL` | `DeepSeek-V4.1-Flash` (optional, this is the default) |
    | `CRON_SECRET` | a random string of 16+ characters; protects the daily check |
-   | `LISTING_SOURCES` | `https://siham.sa/` (optional, this is the default; comma separated) |
+   | `LISTING_SOURCES` | `https://siham.sa/coop` (optional, this is the default; comma separated) |
 
 4. Deploy. The api build applies the schema (`prisma db push`) and seeds demo data only
    when the database is empty, so redeploys never overwrite listings.
@@ -136,13 +136,17 @@ only place that enforces them.
 ## Daily source check
 
 Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
-`/api/cron/sources`. For each page in `LISTING_SOURCES` the API checks `robots.txt`,
-fetches the page once, and asks the AI to list the CO-OP and graduate-programme postings
-on it. A posting with a title, organisation, city, type and an open deadline is published
-immediately with a link back to the original; anything missing, expired, duplicated, or
-from a page containing instruction-like text is skipped and shown on the admin page.
-Only facts are stored and the summary is written by the AI, never copied. Admins can also
-press **فحص الآن** to run it on demand.
+`/api/cron/sources`. For each page in `LISTING_SOURCES` (default `https://siham.sa/coop`)
+the API checks `robots.txt` and fetches the page once.
 
-Pages that need JavaScript or a login to show their listings (such as ftn.sa) cannot be
-read this way; ask the site for a public page or feed and add that URL instead.
+- **CO-OP directory pages** (organisation cards with a detail page each) are read field by
+  field: organisation, logo (downloaded and served by Talea), city, deadline, registration
+  state, the organisation's official application link and the introduction. Each entry is
+  keyed by its detail page, so later runs refresh deadlines and open/closed state instead of
+  adding duplicates, and an admin's archive choice is kept. No AI is needed for this.
+- **Any other page** goes to the AI, which lists the CO-OP and graduate-programme postings;
+  complete ones with an open deadline are published, the rest skipped.
+
+Listings with no stated deadline show as *التسجيل مفتوح*; closed ones show as
+*انتهى التسجيل* under the closed filter. Admins can run the check on demand with
+**فحص الآن**. Pages that need JavaScript or a login (such as ftn.sa) cannot be read.

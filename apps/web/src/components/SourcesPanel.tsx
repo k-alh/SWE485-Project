@@ -80,8 +80,8 @@ export function SourcesPanel() {
       </div>
 
       <p className="panel__note">
-        يفحص الذكاء الاصطناعي هذه المواقع يوميًا، ويضيف فرص التدريب التعاوني وبرامج الخريجين الجديدة
-        مباشرة مع رابط للإعلان الأصلي. يتخطّى الفرص الناقصة أو المنتهية أو المكررة.
+        تُفحص هذه المصادر يوميًا: تُضاف الجهات الجديدة مباشرة بشعارها ورابط التقديم الرسمي، وتُحدَّث
+        مواعيد الجهات الموجودة وحالة التسجيل فيها.
       </p>
 
       {loadError && (
@@ -118,7 +118,7 @@ export function SourcesPanel() {
                 <li key={result.source}>
                   <span className="ltr">{hostOf(result.source)}</span>:{' '}
                   {result.ok
-                    ? `وُجدت ${result.found}، نُشرت ${result.published}، تم تخطّي ${result.skipped}`
+                    ? `وُجدت ${result.found}، أُضيفت ${result.published}، حُدّثت ${result.updated}، تم تخطّي ${result.skipped}`
                     : runError(result.error)}
                 </li>
               ))}

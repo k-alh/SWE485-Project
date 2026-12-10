@@ -109,6 +109,8 @@ export function ListingPage() {
 
   const hint = eligibilityHint(listing.eligibilityYears, user?.academicYear ?? null);
   const organisation = organisationProfile(listing.organisation);
+  const logo = organisation?.logo ?? listing.logoUrl;
+  const website = organisation?.website ?? null;
   const canTrack = user?.role !== 'admin';
 
   return (
@@ -119,17 +121,17 @@ export function ListingPage() {
 
       <article className="detail">
         <header className="detail__head">
-          {organisation ? (
+          {website ? (
             <a
               className="detail__org detail__org--link"
-              href={organisation.website}
+              href={website}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${listing.organisation} — الموقع الرسمي، يفتح في نافذة جديدة`}
             >
               <img
                 className="detail__logo"
-                src={organisation.logo}
+                src={logo ?? ''}
                 alt=""
                 width={46}
                 height={46}
@@ -146,13 +148,16 @@ export function ListingPage() {
               </span>
             </a>
           ) : (
-            <p className="detail__org" dir="auto">{listing.organisation}</p>
+            <p className="detail__org detail__org--link">
+              {logo && <img className="detail__logo" src={logo} alt="" width={46} height={46} decoding="async" />}
+              <span dir="auto">{listing.organisation}</span>
+            </p>
           )}
           <h1 className="detail__title" dir="auto">{listing.title}</h1>
           <div className="card__meta">
             <span className="pill pill--type">{TYPE_LABELS[listing.type]}</span>
-            <span>{cityLabel(listing.city)}</span>
-            <DeadlinePill deadline={listing.deadline} />
+            {listing.city && <span>{cityLabel(listing.city)}</span>}
+            <DeadlinePill deadline={listing.deadline} registrationClosed={listing.registrationClosed} />
           </div>
         </header>
 
@@ -161,13 +166,15 @@ export function ListingPage() {
         <aside className="side-panel" aria-label="الموعد والأهلية والمتابعة">
           <div className="side-panel__row">
             <span className="side-panel__label">آخر موعد للتقديم</span>
-            <span>{formatDate(listing.deadline)}</span>
+            <span>{listing.registrationClosed && !listing.deadline ? 'انتهى التسجيل' : formatDate(listing.deadline)}</span>
           </div>
 
           <div className="side-panel__row">
             <span className="side-panel__label">السنوات المؤهلة</span>
             <span>{eligibilityText(listing.eligibilityYears)}</span>
-            <span className={`pill pill--${hint}`}>{eligibilityHintText(hint, listing.eligibilityYears)}</span>
+            {listing.eligibilityYears.length > 0 && (
+              <span className={`pill pill--${hint}`}>{eligibilityHintText(hint, listing.eligibilityYears)}</span>
+            )}
           </div>
 
           <div className="side-panel__row">
@@ -175,11 +182,10 @@ export function ListingPage() {
             <span>{TYPE_LABELS[listing.type]}</span>
           </div>
 
-          {listing.sourceUrl && (
-            <div className="side-panel__row">
-              <span className="side-panel__label">المصدر</span>
-              <a href={listing.sourceUrl} target="_blank" rel="noopener noreferrer" className="ltr">
-                {new URL(listing.sourceUrl).host} ↗
+          {listing.applyUrl && (
+            <div className="side-panel__action">
+              <a className="btn btn--primary" href={listing.applyUrl} target="_blank" rel="noopener noreferrer">
+                التقديم الرسمي <span aria-hidden="true">↖</span>
               </a>
             </div>
           )}

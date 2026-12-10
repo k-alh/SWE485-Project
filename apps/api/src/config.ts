@@ -69,7 +69,7 @@ export const config = {
      * Pages checked once a day for new listings (LISTING_SOURCES, comma or newline
      * separated). Unset means the default below; an empty string turns the check off.
      */
-    urls: (process.env.LISTING_SOURCES ?? 'https://siham.sa/')
+    urls: (process.env.LISTING_SOURCES ?? 'https://siham.sa/coop')
       .split(/[\s,]+/)
       .map((url) => url.trim())
       .filter((url) => /^https?:\/\//i.test(url))

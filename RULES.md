@@ -89,5 +89,8 @@ branch: the relevant `specs/*/SPEC.md`, `docs/requirements.md`, and
 
 ## 9. Data
 
-Synthetic only. Seeded organisations are real companies with invented postings; no real
-student, application or personal record is stored anywhere in this repository.
+Seeded demo listings are synthetic (real companies, invented postings). Imported CO-OP
+listings are real and public: organisation, logo, city, deadline, registration state, the
+organisation's official application link and a short description, refreshed daily
+(ADR 0006). No student, application or personal record from any source is stored, and
+nothing shown to students links back to the directory a listing was read from.

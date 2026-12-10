@@ -48,12 +48,21 @@ model Listing {
   type             String // coop | gdp
   city             String
   description      String
-  deadline         DateTime
-  eligibilityYears String // comma separated: "3,4,graduate"
+  deadline         DateTime? // null: open, no stated deadline
+  eligibilityYears String // comma separated: "3,4,graduate"; empty when not stated
   dedupeKey        String   @unique
   isActive         Boolean  @default(true)
-  /// Where the listing was found when the daily source check published it.
+  /// Closed by the organisation, even when no closing date is known.
+  registrationClosed Boolean @default(false)
+  /// The organisation's own application page.
+  applyUrl         String?
+  /// Logo image for imported organisations (served by /api/listings/:id/logo).
+  logoData         Bytes?
+  logoType         String?
+  /// Page the daily source check read this listing from (internal only).
   sourceUrl        String?
+  /// Stable id of the listing at its source, so daily runs update instead of duplicating.
+  sourceKey        String?  @unique
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

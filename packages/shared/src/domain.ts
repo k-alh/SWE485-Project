@@ -121,6 +121,8 @@ export function eligibilityHint(
   studentYear: AcademicYear | null | undefined,
 ): EligibilityHint {
   if (studentYear === null || studentYear === undefined) return 'unknown';
+  // A listing that states no years cannot say whether the student qualifies.
+  if (listingYears.length === 0) return 'unknown';
   return listingYears.includes(studentYear) ? 'eligible' : 'not_yet';
 }
 
@@ -134,8 +136,9 @@ export function eligibilityHint(
 export function buildDedupeKey(
   organisation: string,
   title: string,
-  deadline: Date | string,
+  deadline: Date | string | null,
 ): string {
+  if (deadline === null) return `${normalise(organisation)}|${normalise(title)}|open`;
   const date = typeof deadline === 'string' ? new Date(deadline) : deadline;
   if (Number.isNaN(date.getTime())) {
     throw new DomainError('INVALID_DATE', 'Deadline is not a valid date.');
@@ -144,14 +147,29 @@ export function buildDedupeKey(
   return `${normalise(organisation)}|${normalise(title)}|${day}`;
 }
 
+/** Letters and digits of any script (Arabic included), without accents or harakat. */
 function normalise(value: string): string {
   return value
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .replace(/\s+/g, ' ');
+}
+
+/**
+ * Status of a listing as students see it. A listing can be closed by its
+ * organisation without a date (registrationClosed), or open with no stated
+ * deadline (deadline null), which counts as open.
+ */
+export function listingStatus(
+  listing: { deadline: string | Date | null; registrationClosed?: boolean },
+  now: Date = new Date(),
+): DeadlineStatus {
+  if (listing.registrationClosed) return 'closed';
+  if (listing.deadline === null) return 'open';
+  return deadlineStatus(listing.deadline, now);
 }
 
 /** Sort key for the catalogue: open first, then closing soon, then closed. */

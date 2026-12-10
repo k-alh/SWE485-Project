@@ -4,7 +4,9 @@ import type { AcademicYear } from '@talea/shared';
 import { Prisma } from '@prisma/client';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
-import { aiConfigured, chatJson, flagInstructions, normaliseModelOutput } from './extractor.js';
+import { aiConfigured, canonicalCity, chatJson, flagInstructions, normaliseModelOutput } from './extractor.js';
+import { parseDirectoryDetail, parseDirectoryPage } from './coopDirectory.js';
+import type { DirectoryCard } from './coopDirectory.js';
 import { deadlineToDate, serializeEligibility } from './listings.js';
 
 /**
@@ -87,6 +89,21 @@ export function robotsAllows(robotsTxt: string, userAgent: string, path: string)
 }
 
 // ---------------------------------------------------------------- fetching
+
+async function fetchBytes(url: string, maxBytes: number): Promise<{ status: number; type: string; bytes: Uint8Array<ArrayBuffer> }> {
+  const response = await fetch(url, {
+    headers: { 'user-agent': config.sources.userAgent },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength > maxBytes) throw new Error('Response is too large');
+  return {
+    status: response.status,
+    type: (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase(),
+    bytes: new Uint8Array(buffer),
+  };
+}
 
 async function fetchText(url: string): Promise<{ status: number; body: string }> {
   const response = await fetch(url, {
@@ -253,8 +270,139 @@ async function recordItem(
   });
 }
 
+const MAX_DIRECTORY_ENTRIES = 80;
+const MAX_LOGO_BYTES = 400_000;
+const DETAIL_DELAY_MS = 400;
+
+async function fetchLogo(url: string | null): Promise<{ data: Uint8Array<ArrayBuffer>; type: string } | null> {
+  if (!url) return null;
+  try {
+    const logo = await fetchBytes(url, MAX_LOGO_BYTES);
+    if (logo.status !== 200 || !/^image\/(png|jpe?g|webp|gif|svg\+xml)$/.test(logo.type)) return null;
+    return { data: logo.bytes, type: logo.type };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Imports every organisation in a CO-OP directory. Each entry is keyed by its
+ * detail page, so a daily run refreshes deadlines, status and links instead of
+ * adding duplicates. The admin's archive choice (isActive) is never overridden.
+ */
+async function importDirectory(
+  cards: DirectoryCard[],
+  pageUrl: string,
+  robotsTxt: string | null,
+  adminId: string | null,
+  summary: SourceRunSummaryDto,
+): Promise<void> {
+  const host = new URL(pageUrl).host;
+  const provider = `${SOURCE_PROVIDER_PREFIX}${host}`;
+  summary.found = Math.min(cards.length, MAX_DIRECTORY_ENTRIES);
+
+  for (const [index, card] of cards.slice(0, MAX_DIRECTORY_ENTRIES).entries()) {
+    if (robotsTxt && !robotsAllows(robotsTxt, config.sources.userAgent, card.path)) {
+      summary.skipped += 1;
+      continue;
+    }
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, DETAIL_DELAY_MS));
+
+    const detailUrl = new URL(card.path, pageUrl).toString();
+    let detailHtml: string;
+    try {
+      const detail = await fetchText(detailUrl);
+      if (detail.status !== 200) throw new Error(`HTTP ${detail.status}`);
+      detailHtml = detail.body;
+    } catch {
+      summary.skipped += 1;
+      continue;
+    }
+
+    const entry = parseDirectoryDetail(detailHtml, detailUrl, card);
+    if (entry.title.length < 3 || entry.organisation.length < 2) {
+      summary.skipped += 1;
+      continue;
+    }
+
+    const sourceKey = `${host}${card.path}`;
+    const deadline = deadlineToDate(entry.deadline);
+    const fields = {
+      title: entry.title.slice(0, 160),
+      organisation: entry.organisation.slice(0, 160),
+      type: 'coop',
+      city: canonicalCity(entry.city).slice(0, 80),
+      description: entry.description.slice(0, 4000),
+      deadline,
+      // The directory does not state academic years; Talea shows "غير محدد".
+      eligibilityYears: '',
+      registrationClosed: entry.registrationClosed,
+      applyUrl: entry.applyUrl,
+      sourceUrl: detailUrl,
+      dedupeKey: buildDedupeKey(entry.organisation, entry.title, deadline),
+    };
+
+    try {
+      const existing = await prisma.listing.findUnique({ where: { sourceKey }, select: { id: true, logoType: true } });
+      if (existing) {
+        const logo = existing.logoType ? null : await fetchLogo(entry.logoUrl);
+        await prisma.listing.update({
+          where: { id: existing.id },
+          data: { ...fields, ...(logo ? { logoData: logo.data, logoType: logo.type } : {}) },
+        });
+        summary.updated += 1;
+        continue;
+      }
+
+      const logo = await fetchLogo(entry.logoUrl);
+      const listing = await prisma.listing.create({
+        data: {
+          ...fields,
+          sourceKey,
+          isActive: true,
+          ...(logo ? { logoData: logo.data, logoType: logo.type } : {}),
+        },
+      });
+      summary.published += 1;
+      await recordItem(
+        adminId,
+        provider,
+        {
+          fields: {
+            title: fields.title,
+            organisation: fields.organisation,
+            type: 'coop',
+            city: fields.city,
+            description: fields.description,
+            deadline: entry.deadline ?? '',
+            eligibilityYears: [],
+          },
+          reasons: [],
+          url: entry.applyUrl,
+        },
+        'published',
+        listing.id,
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        summary.skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
 export async function runSource(pageUrl: string, adminId: string | null): Promise<SourceRunSummaryDto> {
-  const summary: SourceRunSummaryDto = { source: pageUrl, ok: false, error: null, found: 0, published: 0, skipped: 0 };
+  const summary: SourceRunSummaryDto = {
+    source: pageUrl,
+    ok: false,
+    error: null,
+    found: 0,
+    published: 0,
+    updated: 0,
+    skipped: 0,
+  };
   const host = new URL(pageUrl).host;
   const provider = `${SOURCE_PROVIDER_PREFIX}${host}`;
 
@@ -270,6 +418,19 @@ export async function runSource(pageUrl: string, adminId: string | null): Promis
       summary.error = `Page returned HTTP ${page.status}`;
       return summary;
     }
+    // A structured CO-OP directory is read field by field; anything else goes to the AI.
+    const cards = parseDirectoryPage(page.body, pageUrl);
+    if (cards.length >= 3) {
+      await importDirectory(cards, pageUrl, robots?.status === 200 ? robots.body : null, adminId, summary);
+      summary.ok = true;
+      return summary;
+    }
+
+    if (!aiConfigured()) {
+      summary.error = 'AI is not configured (AI_API_KEY)';
+      return summary;
+    }
+
     const text = htmlToText(page.body, pageUrl);
     if (text.length < 200) {
       summary.error = 'Page has almost no text (it may need JavaScript or a login)';
@@ -305,6 +466,7 @@ export async function runSource(pageUrl: string, adminId: string | null): Promis
             dedupeKey,
             isActive: true,
             sourceUrl: item.url,
+            applyUrl: item.url,
           },
         });
         summary.published += 1;
@@ -329,7 +491,6 @@ export async function runSource(pageUrl: string, adminId: string | null): Promis
 
 export async function runAllSources(): Promise<{ ran: boolean; reason: string | null; results: SourceRunSummaryDto[] }> {
   if (config.sources.urls.length === 0) return { ran: false, reason: 'No sources configured', results: [] };
-  if (!aiConfigured()) return { ran: false, reason: 'AI is not configured (AI_API_KEY)', results: [] };
 
   const adminId = await recordingAdminId();
   const results: SourceRunSummaryDto[] = [];

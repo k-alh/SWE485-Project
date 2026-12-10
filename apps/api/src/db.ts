@@ -16,5 +16,7 @@ const adapter = new PrismaPg({
 
 export const prisma = new PrismaClient({
   adapter,
+  // Logo bytes are only read by the logo route, which selects them explicitly.
+  omit: { listing: { logoData: true } },
   log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
 });

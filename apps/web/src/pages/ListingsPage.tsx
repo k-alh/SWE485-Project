@@ -132,11 +132,12 @@ export function ListingsPage() {
                   <td>
                     <div className="table__title" dir="auto">{listing.title}</div>
                     <div className="table__sub">
-                      <span dir="auto">{listing.organisation}</span> · {cityLabel(listing.city)}
+                      <span dir="auto">{listing.organisation}</span>
+                      {listing.city ? ` · ${cityLabel(listing.city)}` : ''}
                     </div>
                   </td>
                   <td>
-                    <DeadlinePill deadline={listing.deadline} />
+                    <DeadlinePill deadline={listing.deadline} registrationClosed={listing.registrationClosed} />
                     <div className="table__sub">{formatDate(listing.deadline)}</div>
                   </td>
                   <td>

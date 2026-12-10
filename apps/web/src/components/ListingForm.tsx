@@ -33,7 +33,7 @@ export function toFormValues(listing: ListingDto): ListingFormValues {
     type: listing.type,
     city: listing.city,
     description: listing.description,
-    deadline: listing.deadline.slice(0, 10),
+    deadline: listing.deadline ? listing.deadline.slice(0, 10) : '',
     eligibilityYears: [...listing.eligibilityYears],
   };
 }
@@ -205,6 +205,7 @@ export function ListingForm({
             aria-invalid={Boolean(errors.deadline)}
             aria-describedby={errors.deadline ? 'deadline-error' : undefined}
           />
+          <span className="field__hint">اتركه فارغًا إذا كان التسجيل مفتوحًا دون موعد.</span>
           {fieldError('deadline')}
         </div>
       </div>
