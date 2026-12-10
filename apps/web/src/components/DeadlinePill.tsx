@@ -1,4 +1,5 @@
 import { deadlineStatus, daysUntil } from '@talea/shared';
+import { daysLabel } from '../lib/ar.js';
 
 export function DeadlinePill({ deadline }: { deadline: string }) {
   const status = deadlineStatus(deadline);
@@ -6,13 +7,13 @@ export function DeadlinePill({ deadline }: { deadline: string }) {
 
   let label: string;
   if (status === 'closed') {
-    label = 'Closed';
+    label = 'مغلقة';
   } else if (days === 0) {
-    label = 'Closes today';
+    label = 'تُغلق اليوم';
   } else if (status === 'closing_soon') {
-    label = `Closes in ${days} day${days === 1 ? '' : 's'}`;
+    label = `تُغلق خلال ${daysLabel(days)}`;
   } else {
-    label = `Open · ${days} days`;
+    label = `مفتوحة · ${daysLabel(days)}`;
   }
 
   return <span className={`pill pill--${status}`}>{label}</span>;

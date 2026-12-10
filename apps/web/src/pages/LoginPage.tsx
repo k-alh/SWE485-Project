@@ -7,10 +7,10 @@ import { useAuth } from '../auth.js';
 type Mode = 'signin' | 'register';
 
 const YEAR_OPTIONS: Array<{ value: AcademicYear; label: string }> = [
-  { value: 3, label: 'Year 3' },
-  { value: 4, label: 'Year 4' },
-  { value: 5, label: 'Year 5' },
-  { value: 'graduate', label: 'Graduate' },
+  { value: 3, label: 'السنة الثالثة' },
+  { value: 4, label: 'السنة الرابعة' },
+  { value: 5, label: 'السنة الخامسة' },
+  { value: 'graduate', label: 'خريج' },
 ];
 
 export function LoginPage() {
@@ -41,7 +41,7 @@ export function LoginPage() {
       }
       navigate(next, { replace: true });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not sign you in.');
+      setError(caught instanceof Error ? caught.message : 'تعذّر تسجيل الدخول.');
     } finally {
       setBusy(false);
     }
@@ -50,12 +50,15 @@ export function LoginPage() {
   return (
     <div className="auth-wrap">
       <div className="auth-card">
-        <div>
-          <h1 style={{ fontSize: '1.7rem' }}>Talea</h1>
-          <p className="panel__note">CO-OP and graduate development, tracked in one place.</p>
+        <div className="auth-brand">
+          <img src="/brand/talea-mark-64.png" alt="" width={36} height={36} style={{ borderRadius: 9 }} />
+          <div>
+            <h1 style={{ fontSize: '1.5rem' }}>طليعة</h1>
+            <p className="panel__note">التدريب التعاوني وتطوير الخريجين في مكان واحد.</p>
+          </div>
         </div>
 
-        <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account">
+        <div className="auth-tabs" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">
           <button
             type="button"
             role="tab"
@@ -66,7 +69,7 @@ export function LoginPage() {
               setError('');
             }}
           >
-            Sign in
+            تسجيل الدخول
           </button>
           <button
             type="button"
@@ -78,7 +81,7 @@ export function LoginPage() {
               setError('');
             }}
           >
-            Create account
+            إنشاء حساب
           </button>
         </div>
 
@@ -86,7 +89,7 @@ export function LoginPage() {
           {mode === 'register' && (
             <div className="form__row">
               <label className="field__label" htmlFor="name">
-                Full name
+                الاسم الكامل
               </label>
               <input
                 id="name"
@@ -101,12 +104,13 @@ export function LoginPage() {
 
           <div className="form__row">
             <label className="field__label" htmlFor="email">
-              University email
+              البريد الجامعي
             </label>
             <input
               id="email"
               className="input"
               type="email"
+              dir="ltr"
               value={email}
               autoComplete="email"
               onChange={(event) => setEmail(event.target.value)}
@@ -116,7 +120,7 @@ export function LoginPage() {
 
           <div className="form__row">
             <label className="field__label" htmlFor="password">
-              Password
+              كلمة المرور
             </label>
             <input
               id="password"
@@ -130,7 +134,7 @@ export function LoginPage() {
             />
             {mode === 'register' && (
               <span className="field__hint" id="password-hint">
-                At least 8 characters.
+                8 أحرف على الأقل.
               </span>
             )}
           </div>
@@ -138,7 +142,7 @@ export function LoginPage() {
           {mode === 'register' && (
             <div className="form__row">
               <label className="field__label" htmlFor="year">
-                Academic year
+                السنة الدراسية
               </label>
               <select
                 id="year"
@@ -166,14 +170,19 @@ export function LoginPage() {
           )}
 
           <button type="submit" className="btn btn--clay btn--block" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+            {busy ? 'يرجى الانتظار…' : mode === 'signin' ? 'تسجيل الدخول' : 'إنشاء حساب'}
           </button>
         </form>
 
+        {import.meta.env.DEV && (
         <p className="demo-hint">
-          Demo accounts: <code>student@talea.test</code> / <code>student12345</code> ·{' '}
-          <code>admin@talea.test</code> / <code>admin12345</code>
+          حسابات تجريبية:{' '}
+          <span className="ltr">
+            <code>student@talea.test</code> / <code>student12345</code> ·{' '}
+            <code>admin@talea.test</code> / <code>admin12345</code>
+          </span>
         </p>
+        )}
       </div>
     </div>
   );

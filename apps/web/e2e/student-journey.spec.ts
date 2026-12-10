@@ -5,33 +5,35 @@ const STUDENT = { email: 'student@talea.test', password: 'student12345' };
 test('a student saves a listing and moves it to applied', async ({ page }) => {
   await page.goto('/login');
 
-  await page.getByLabel('Email').fill(STUDENT.email);
-  await page.getByLabel('Password').fill(STUDENT.password);
-  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.getByLabel('البريد الجامعي').fill(STUDENT.email);
+  await page.getByLabel('كلمة المرور').fill(STUDENT.password);
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: /every opportunity/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /كل الفرص في مكان واحد/ })).toBeVisible();
 
   const firstListing = page.locator('a[href^="/listings/"]').first();
   await firstListing.click();
 
-  const save = page.getByRole('button', { name: 'Save to tracker' });
+  const save = page.getByRole('button', { name: 'حفظ في متابعتي' });
   await save.click();
-  await expect(page.getByRole('link', { name: /in your tracker/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /في متابعتك/ })).toBeVisible();
 
-  await page.getByRole('link', { name: /in your tracker/i }).click();
-  await expect(page.getByRole('heading', { name: /where each application stands/i })).toBeVisible();
+  await page.getByRole('link', { name: /في متابعتك/ }).click();
+  await expect(page.getByRole('heading', { name: /أين وصل كل طلب/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Move to Applied' }).first().click();
+  await page.getByRole('button', { name: 'نقل إلى: تم التقديم' }).first().click();
 
-  await expect(page.getByRole('button', { name: 'Move to Interview' }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Rejected' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'نقل إلى: مقابلة' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'مرفوض' }).first()).toBeVisible();
 });
 
 test('a student cannot skip a stage by editing the request', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(STUDENT.email);
-  await page.getByLabel('Password').fill(STUDENT.password);
-  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.getByLabel('البريد الجامعي').fill(STUDENT.email);
+  await page.getByLabel('كلمة المرور').fill(STUDENT.password);
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  // Wait for the sign-in to land before calling the API with the session cookie.
+  await expect(page.getByRole('heading', { name: /كل الفرص في مكان واحد/ })).toBeVisible();
 
   const tracker = await page.request.get('/api/tracker');
   expect(tracker.ok()).toBeTruthy();

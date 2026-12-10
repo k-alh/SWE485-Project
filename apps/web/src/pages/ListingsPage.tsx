@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
 import { ListingForm, toFormValues } from '../components/ListingForm.js';
 import { formatDate } from '../lib/labels.js';
+import { cityLabel } from '../lib/ar.js';
 
 export function ListingsPage() {
   const [listings, setListings] = useState<ListingDto[]>([]);
@@ -22,7 +23,7 @@ export function ListingsPage() {
       const result = await api.listings({ includeArchived: true, sort: 'recent' });
       setListings(result.items);
     } catch (caught) {
-      setListingsError(caught instanceof Error ? caught.message : 'Could not load listings.');
+      setListingsError(caught instanceof Error ? caught.message : 'تعذّر تحميل الفرص.');
     } finally {
       setListingsLoading(false);
     }
@@ -41,7 +42,7 @@ export function ListingsPage() {
       setEditing(null);
       await refreshListings();
     } catch (caught) {
-      setEditError(caught instanceof Error ? caught.message : 'Could not save those changes.');
+      setEditError(caught instanceof Error ? caught.message : 'تعذّر حفظ التعديلات.');
     } finally {
       setEditBusy(false);
     }
@@ -54,7 +55,7 @@ export function ListingsPage() {
       await api.adminUpdateListing(listing.id, { isActive: !listing.isActive });
       await refreshListings();
     } catch (caught) {
-      setListingsError(caught instanceof Error ? caught.message : 'Could not update that listing.');
+      setListingsError(caught instanceof Error ? caught.message : 'تعذّر تحديث هذه الفرصة.');
     } finally {
       setRowBusyId(null);
     }
@@ -62,27 +63,27 @@ export function ListingsPage() {
 
   return (
     <>
-      <section className="hero">
-        <span className="hero__kicker">Admin</span>
-        <h1 className="hero__title">Every listing, in one place.</h1>
+      <section className="hero hero--compact">
+        <span className="hero__kicker">لوحة المشرف</span>
+        <h1 className="hero__title">جميع الفرص في مكان واحد.</h1>
         <p className="hero__lede">
-          Edit an opportunity, archive one that has closed, or restore it. Archived listings stay out
-          of the catalogue but keep their history.
+          عدّل أي فرصة، أو انقل الفرص المنتهية إلى الأرشيف، أو أعدها. الفرص المؤرشفة لا تظهر للطلاب
+          لكنها تحتفظ بسجلها.
         </p>
       </section>
 
       {editing && (
         <section className="panel" style={{ marginBottom: '2.5rem' }}>
           <div className="filters__row" style={{ justifyContent: 'space-between' }}>
-            <h2 className="panel__title">Editing “{editing.title}”</h2>
+            <h2 className="panel__title">تعديل «<span dir="auto">{editing.title}</span>»</h2>
             <button type="button" className="btn btn--ghost btn--small" onClick={() => setEditing(null)}>
-              Cancel
+              إلغاء
             </button>
           </div>
           <ListingForm
             key={editing.id}
             initial={toFormValues(editing)}
-            submitLabel="Save changes"
+            submitLabel="حفظ التعديلات"
             busy={editBusy}
             serverError={editError}
             onSubmit={handleEdit}
@@ -93,9 +94,9 @@ export function ListingsPage() {
       <section aria-labelledby="all-listings-title">
         <div className="results-line">
           <h2 className="panel__title" id="all-listings-title">
-            All listings
+            كل الفرص
           </h2>
-          <span>{listings.length} total</span>
+          <span>المجموع: {listings.length}</span>
         </div>
 
         {listingsError && (
@@ -104,23 +105,24 @@ export function ListingsPage() {
           </div>
         )}
 
-        {listingsLoading && <p className="loading">Loading listings…</p>}
+        {listingsLoading && <p className="loading">جارٍ تحميل الفرص…</p>}
 
         {!listingsLoading && listings.length === 0 && (
           <p className="panel__note">
-            No listings yet. <a href="/admin">Add one</a> to get started.
+            لا توجد فرص بعد. <a href="/admin">أضف فرصة</a> للبدء.
           </p>
         )}
 
         {!listingsLoading && listings.length > 0 && (
+          <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Listing</th>
-                <th scope="col">Deadline</th>
-                <th scope="col">State</th>
+                <th scope="col">الفرصة</th>
+                <th scope="col">آخر موعد</th>
+                <th scope="col">الحالة</th>
                 <th scope="col">
-                  <span className="visually-hidden">Actions</span>
+                  <span className="visually-hidden">الإجراءات</span>
                 </th>
               </tr>
             </thead>
@@ -128,9 +130,9 @@ export function ListingsPage() {
               {listings.map((listing) => (
                 <tr key={listing.id}>
                   <td>
-                    <div className="table__title">{listing.title}</div>
+                    <div className="table__title" dir="auto">{listing.title}</div>
                     <div className="table__sub">
-                      {listing.organisation} · {listing.city}
+                      <span dir="auto">{listing.organisation}</span> · {cityLabel(listing.city)}
                     </div>
                   </td>
                   <td>
@@ -139,7 +141,7 @@ export function ListingsPage() {
                   </td>
                   <td>
                     <span className={`pill ${listing.isActive ? 'pill--open' : 'pill--closed'}`}>
-                      {listing.isActive ? 'Active' : 'Archived'}
+                      {listing.isActive ? 'نشطة' : 'مؤرشفة'}
                     </span>
                   </td>
                   <td>
@@ -153,7 +155,7 @@ export function ListingsPage() {
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                       >
-                        Edit
+                        تعديل
                       </button>
                       <button
                         type="button"
@@ -161,7 +163,7 @@ export function ListingsPage() {
                         onClick={() => toggleActive(listing)}
                         disabled={rowBusyId === listing.id}
                       >
-                        {listing.isActive ? 'Archive' : 'Restore'}
+                        {listing.isActive ? 'أرشفة' : 'استعادة'}
                       </button>
                     </div>
                   </td>
@@ -169,6 +171,7 @@ export function ListingsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </>

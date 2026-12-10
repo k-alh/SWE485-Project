@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { deadlineStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { ListingCard } from '../components/ListingCard.js';
+import { cityLabel, countLabel } from '../lib/ar.js';
 
 const CITIES = [
   'Riyadh',
@@ -26,10 +28,10 @@ type DeadlineFilter = '' | 'open' | 'closing_soon' | 'closed';
 type TypeFilter = '' | 'coop' | 'gdp';
 
 const DEADLINE_CHIPS: Array<{ value: DeadlineFilter; label: string }> = [
-  { value: '', label: 'All' },
-  { value: 'open', label: 'Open' },
-  { value: 'closing_soon', label: 'Closing soon' },
-  { value: 'closed', label: 'Closed' },
+  { value: '', label: 'الكل' },
+  { value: 'open', label: 'مفتوحة' },
+  { value: 'closing_soon', label: 'تُغلق قريبًا' },
+  { value: 'closed', label: 'مغلقة' },
 ];
 
 export function CataloguePage() {
@@ -73,7 +75,7 @@ export function CataloguePage() {
       })
       .catch((caught: unknown) => {
         if (!active) return;
-        setError(caught instanceof Error ? caught.message : 'Could not load listings.');
+        setError(caught instanceof Error ? caught.message : 'تعذّر تحميل الفرص.');
         setStatus('error');
       });
 
@@ -114,7 +116,7 @@ export function CataloguePage() {
       if (caught instanceof ApiError && caught.code === 'ALREADY_TRACKED') {
         setTracked((previous) => ({ ...previous, [listing.id]: true }));
       } else {
-        setSaveError(caught instanceof Error ? caught.message : 'Could not save that listing.');
+        setSaveError(caught instanceof Error ? caught.message : 'تعذّر حفظ هذه الفرصة.');
       }
     } finally {
       setSavingId(null);
@@ -124,25 +126,51 @@ export function CataloguePage() {
   return (
     <>
       <section className="hero">
-        <span className="hero__kicker">CO-OP and graduate development</span>
-        <h1 className="hero__title">Every opportunity, one place to track it.</h1>
+        <span className="hero__kicker">التدريب التعاوني وبرامج تطوير الخريجين</span>
+        <h1 className="hero__title">كل الفرص في مكان واحد، ومتابعة كل طلب حتى النهاية.</h1>
         <p className="hero__lede">
-          Browse what is open now, save what fits your year, and move each application through
-          saved, applied, interview and offer — without a spreadsheet.
+          تصفّح الفرص المفتوحة الآن، واحفظ ما يناسب سنتك الدراسية، وانقل كل طلب بين مراحل الحفظ
+          والتقديم والمقابلة والعرض — بلا جداول بيانات.
         </p>
+        {!user && (
+          <div className="hero__actions">
+            <Link className="btn btn--primary" to="/login">
+              ابدأ الآن <span className="btn__arrow" aria-hidden="true">←</span>
+            </Link>
+          </div>
+        )}
       </section>
 
-      <section className="filters" aria-label="Filter listings">
+      {status === 'ready' && items.length > 0 && (
+        <section className="stats" aria-label="ملخص">
+          <div className="stat">
+            <span className="stat__value">{items.length}</span>
+            <span className="stat__label">فرصة معروضة</span>
+          </div>
+          <div className="stat">
+            <span className="stat__value">
+              {items.filter((item) => deadlineStatus(item.deadline) === 'closing_soon').length}
+            </span>
+            <span className="stat__label">تُغلق خلال أيام</span>
+          </div>
+          <div className="stat">
+            <span className="stat__value">{new Set(items.map((item) => item.organisation)).size}</span>
+            <span className="stat__label">جهة</span>
+          </div>
+        </section>
+      )}
+
+      <section className="filters" aria-label="تصفية الفرص">
         <div className="filters__row">
           <div className="search">
             <label className="field__label" htmlFor="search">
-              Search
+              بحث
             </label>
             <input
               id="search"
               className="input"
               type="search"
-              placeholder="Role, organisation or city"
+              placeholder="المسمى أو الجهة أو المدينة"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -150,7 +178,7 @@ export function CataloguePage() {
 
           <div className="filters__field">
             <label className="field__label" htmlFor="type-filter">
-              Type
+              النوع
             </label>
             <select
               id="type-filter"
@@ -158,15 +186,15 @@ export function CataloguePage() {
               value={type}
               onChange={(event) => setType(event.target.value as TypeFilter)}
             >
-              <option value="">All types</option>
-              <option value="coop">CO-OP</option>
-              <option value="gdp">GDP</option>
+              <option value="">كل الأنواع</option>
+              <option value="coop">تدريب تعاوني</option>
+              <option value="gdp">برنامج تطوير الخريجين</option>
             </select>
           </div>
 
           <div className="filters__field">
             <label className="field__label" htmlFor="city-filter">
-              City
+              المدينة
             </label>
             <select
               id="city-filter"
@@ -174,17 +202,17 @@ export function CataloguePage() {
               value={city}
               onChange={(event) => setCity(event.target.value)}
             >
-              <option value="">All cities</option>
+              <option value="">كل المدن</option>
               {CITIES.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {cityLabel(option)}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
-        <div className="chips" role="group" aria-label="Deadline status">
+        <div className="chips" role="group" aria-label="حالة الموعد النهائي">
           {DEADLINE_CHIPS.map((chip) => (
             <button
               key={chip.value}
@@ -207,12 +235,12 @@ export function CataloguePage() {
 
       <div className="results-line">
         <span>
-          {status === 'ready' ? `${items.length} ${items.length === 1 ? 'opportunity' : 'opportunities'}` : 'Loading'}
+          {status === 'ready' ? countLabel(items.length, 'فرصة واحدة', 'فرصتان', 'فرص', 'فرصة') : 'جارٍ التحميل'}
         </span>
-        {!user && <span>Sign in to save and track</span>}
+        {!user && <span>سجّل الدخول لحفظ الفرص ومتابعتها</span>}
       </div>
 
-      {status === 'loading' && <p className="loading">Loading opportunities…</p>}
+      {status === 'loading' && <p className="loading">جارٍ تحميل الفرص…</p>}
 
       {status === 'error' && (
         <div className="callout callout--error" role="alert">
@@ -222,8 +250,8 @@ export function CataloguePage() {
 
       {status === 'ready' && items.length === 0 && (
         <div className="empty-state">
-          <h2>Nothing matches those filters</h2>
-          <p>Try a different city, type or deadline window.</p>
+          <h2>لا توجد فرص مطابقة</h2>
+          <p>جرّب مدينة أو نوعًا أو موعدًا مختلفًا.</p>
           <button
             type="button"
             className="btn btn--ghost"
@@ -234,7 +262,7 @@ export function CataloguePage() {
               setDeadlineFilter('');
             }}
           >
-            Clear filters
+            مسح عوامل التصفية
           </button>
         </div>
       )}

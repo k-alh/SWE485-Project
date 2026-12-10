@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { LISTING_TYPE_LABELS, deadlineStatus, eligibilityHint } from '@talea/shared';
+import { deadlineStatus, eligibilityHint } from '@talea/shared';
 import type { ListingDto, PublicUser } from '@talea/shared';
 import { DeadlinePill } from './DeadlinePill.js';
+import { TYPE_LABELS, cityLabel } from '../lib/ar.js';
 import { eligibilityHintText } from '../lib/labels.js';
 import { organisationProfile } from '../lib/organisations.js';
 
@@ -27,24 +28,24 @@ export function ListingCard({ listing, user, tracked, saving, onSave }: ListingC
               className="card__logo"
               src={organisation.logo}
               alt=""
-              width={36}
-              height={36}
+              width={38}
+              height={38}
               loading="lazy"
               decoding="async"
             />
           ) : null}
-          <span>{listing.organisation}</span>
+          <span dir="auto">{listing.organisation}</span>
         </span>
         <DeadlinePill deadline={listing.deadline} />
       </div>
 
-      <Link className="card__title" to={`/listings/${listing.id}`}>
+      <Link className="card__title" to={`/listings/${listing.id}`} dir="auto">
         {listing.title}
       </Link>
 
       <div className="card__meta">
-        <span className="pill pill--type">{LISTING_TYPE_LABELS[listing.type]}</span>
-        <span>{listing.city}</span>
+        <span className="pill pill--type">{TYPE_LABELS[listing.type]}</span>
+        <span>{cityLabel(listing.city)}</span>
       </div>
 
       <div className="card__meta">
@@ -53,20 +54,20 @@ export function ListingCard({ listing, user, tracked, saving, onSave }: ListingC
 
       <div className="card__foot">
         <Link className="btn btn--ghost btn--small" to={`/listings/${listing.id}`}>
-          Details
+          التفاصيل
         </Link>
         {canTrack &&
           (tracked ? (
-            <span className="pill pill--open">In tracker</span>
+            <span className="pill pill--open">في متابعتك</span>
           ) : (
             <button
               type="button"
               className="btn btn--primary btn--small"
               onClick={() => onSave(listing)}
               disabled={saving || closed}
-              aria-label={`Save ${listing.title} to your tracker`}
+              aria-label={`حفظ «${listing.title}» في متابعتك`}
             >
-              {saving ? 'Saving…' : closed ? 'Closed' : 'Save'}
+              {saving ? 'جارٍ الحفظ…' : closed ? 'مغلقة' : 'حفظ'}
             </button>
           ))}
       </div>

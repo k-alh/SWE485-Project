@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ACADEMIC_YEARS, LISTING_TYPES, LISTING_TYPE_LABELS, listingInputSchema } from '@talea/shared';
+import { ACADEMIC_YEARS, LISTING_TYPES, listingInputSchema } from '@talea/shared';
 import type { AcademicYear, ListingDto, ListingInput, ListingType } from '@talea/shared';
+import { TYPE_LABELS, fieldLabel, translateMessage, yearLabel } from '../lib/ar.js';
 
 export interface ListingFormValues {
   title: string;
@@ -49,7 +50,7 @@ interface ListingFormProps {
 
 const YEAR_OPTIONS = ACADEMIC_YEARS.map((year) => ({
   value: year,
-  label: year === 'graduate' ? 'Graduates' : `Year ${year}`,
+  label: yearLabel(year),
 }));
 
 export function ListingForm({
@@ -85,7 +86,7 @@ export function ListingForm({
       const next: Record<string, string> = {};
       for (const [key, messages] of Object.entries(fieldErrors)) {
         const first = messages?.[0];
-        if (first) next[key] = first;
+        if (first) next[key] = translateMessage(first);
       }
       setErrors(next);
       return;
@@ -105,14 +106,14 @@ export function ListingForm({
     <form className="form" onSubmit={handleSubmit} noValidate>
       {flagged.length > 0 && (
         <div className="callout callout--warn">
-          <span className="callout__title">Instruction-like text was ignored</span>
+          <span className="callout__title">تم تجاهل نص يشبه التعليمات</span>
           <span>
-            These lines were treated as data, not instructions, and were not used to fill any
-            field. Check the values below before publishing.
+            عوملت هذه الأسطر كبيانات وليس كتعليمات، ولم تُستخدم لتعبئة أي حقل. راجع القيم أدناه
+            قبل النشر.
           </span>
           <ul>
             {flagged.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line} dir="auto">{line}</li>
             ))}
           </ul>
         </div>
@@ -120,18 +121,19 @@ export function ListingForm({
 
       {missing.length > 0 && (
         <div className="callout callout--info">
-          <span className="callout__title">The extractor could not find</span>
-          <span>{missing.join(', ')}. Fill these in yourself before approving.</span>
+          <span className="callout__title">لم يتمكّن الذكاء الاصطناعي من العثور على</span>
+          <span>{missing.map(fieldLabel).join('، ')}. أكملها بنفسك قبل النشر.</span>
         </div>
       )}
 
       <div className="form__row">
         <label className="field__label" htmlFor="title">
-          Title
+          المسمى
         </label>
         <input
           id="title"
           className="input"
+          dir="auto"
           value={values.title}
           onChange={(event) => set('title', event.target.value)}
           aria-invalid={Boolean(errors.title)}
@@ -143,11 +145,12 @@ export function ListingForm({
       <div className="form__grid">
         <div className="form__row">
           <label className="field__label" htmlFor="organisation">
-            Organisation
+            الجهة
           </label>
           <input
             id="organisation"
             className="input"
+            dir="auto"
             value={values.organisation}
             onChange={(event) => set('organisation', event.target.value)}
             aria-invalid={Boolean(errors.organisation)}
@@ -158,7 +161,7 @@ export function ListingForm({
 
         <div className="form__row">
           <label className="field__label" htmlFor="type">
-            Type
+            النوع
           </label>
           <select
             id="type"
@@ -168,7 +171,7 @@ export function ListingForm({
           >
             {LISTING_TYPES.map((type) => (
               <option key={type} value={type}>
-                {LISTING_TYPE_LABELS[type]}
+                {TYPE_LABELS[type]}
               </option>
             ))}
           </select>
@@ -176,7 +179,7 @@ export function ListingForm({
 
         <div className="form__row">
           <label className="field__label" htmlFor="city">
-            City
+            المدينة
           </label>
           <input
             id="city"
@@ -191,7 +194,7 @@ export function ListingForm({
 
         <div className="form__row">
           <label className="field__label" htmlFor="deadline">
-            Deadline
+            آخر موعد للتقديم
           </label>
           <input
             id="deadline"
@@ -208,11 +211,12 @@ export function ListingForm({
 
       <div className="form__row">
         <label className="field__label" htmlFor="description">
-          Description
+          الوصف
         </label>
         <textarea
           id="description"
           className="textarea"
+          dir="auto"
           value={values.description}
           onChange={(event) => set('description', event.target.value)}
           aria-invalid={Boolean(errors.description)}
@@ -222,7 +226,7 @@ export function ListingForm({
       </div>
 
       <fieldset className="form__row" style={{ border: 'none', padding: 0, margin: 0 }}>
-        <legend className="field__label">Eligible years</legend>
+        <legend className="field__label">السنوات المؤهلة</legend>
         <div className="checkbox-row">
           {YEAR_OPTIONS.map((option) => (
             <label className="checkbox" key={String(option.value)}>
@@ -246,7 +250,7 @@ export function ListingForm({
 
       <div>
         <button type="submit" className="btn btn--clay" disabled={busy}>
-          {busy ? 'Saving…' : submitLabel}
+          {busy ? 'جارٍ الحفظ…' : submitLabel}
         </button>
       </div>
     </form>

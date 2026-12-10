@@ -60,10 +60,10 @@ export function App() {
 function NotFoundPage() {
   return (
     <div className="empty-state">
-      <h1>That page does not exist</h1>
-      <p>The link may be out of date.</p>
+      <h1>الصفحة غير موجودة</h1>
+      <p>ربما يكون الرابط قديمًا.</p>
       <a className="btn btn--primary" href="/">
-        Back to the catalogue
+        العودة إلى الفرص
       </a>
     </div>
   );

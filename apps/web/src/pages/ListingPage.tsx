@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { LISTING_TYPE_LABELS, eligibilityHint } from '@talea/shared';
+import { eligibilityHint } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
 import { eligibilityHintText, eligibilityText, formatDate } from '../lib/labels.js';
 import { organisationProfile } from '../lib/organisations.js';
+import { TYPE_LABELS, cityLabel } from '../lib/ar.js';
 
 export function ListingPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,7 +37,7 @@ export function ListingPage() {
         if (caught instanceof ApiError && caught.status === 404) {
           setStatus('missing');
         } else {
-          setError(caught instanceof Error ? caught.message : 'Could not load that listing.');
+          setError(caught instanceof Error ? caught.message : 'تعذّر تحميل هذه الفرصة.');
           setStatus('error');
         }
       });
@@ -77,22 +78,22 @@ export function ListingPage() {
       if (caught instanceof ApiError && caught.code === 'ALREADY_TRACKED') {
         setTracked(true);
       } else {
-        setError(caught instanceof Error ? caught.message : 'Could not save that listing.');
+        setError(caught instanceof Error ? caught.message : 'تعذّر حفظ هذه الفرصة.');
       }
     } finally {
       setSaving(false);
     }
   };
 
-  if (status === 'loading') return <p className="loading">Loading…</p>;
+  if (status === 'loading') return <p className="loading">جارٍ التحميل…</p>;
 
   if (status === 'missing') {
     return (
       <div className="empty-state">
-        <h1>Listing not found</h1>
-        <p>It may have been removed or archived.</p>
+        <h1>الفرصة غير موجودة</h1>
+        <p>ربما حُذفت أو نُقلت إلى الأرشيف.</p>
         <Link className="btn btn--primary" to="/">
-          Back to the catalogue
+          العودة إلى الفرص
         </Link>
       </div>
     );
@@ -101,7 +102,7 @@ export function ListingPage() {
   if (status === 'error' || !listing) {
     return (
       <div className="callout callout--error" role="alert">
-        {error || 'Could not load that listing.'}
+        {error || 'تعذّر تحميل هذه الفرصة.'}
       </div>
     );
   }
@@ -113,7 +114,7 @@ export function ListingPage() {
   return (
     <>
       <Link className="back-link" to="/">
-        ← All opportunities
+        <span aria-hidden="true">→</span> كل الفرص
       </Link>
 
       <article className="detail">
@@ -124,7 +125,7 @@ export function ListingPage() {
               href={organisation.website}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${listing.organisation} — official website, opens in a new tab`}
+              aria-label={`${listing.organisation} — الموقع الرسمي، يفتح في نافذة جديدة`}
             >
               <img
                 className="detail__logo"
@@ -135,62 +136,61 @@ export function ListingPage() {
                 decoding="async"
               />
               <span className="detail__org-text">
-                <span>{listing.organisation}</span>
+                <span dir="auto">{listing.organisation}</span>
                 <span className="detail__org-cta">
-                  Visit the official website{' '}
+                  زيارة الموقع الرسمي{' '}
                   <span className="detail__org-arrow" aria-hidden="true">
-                    ↗
+                    ↖
                   </span>
                 </span>
               </span>
             </a>
           ) : (
-            <p className="detail__org">{listing.organisation}</p>
+            <p className="detail__org" dir="auto">{listing.organisation}</p>
           )}
-          <h1 className="detail__title">{listing.title}</h1>
+          <h1 className="detail__title" dir="auto">{listing.title}</h1>
           <div className="card__meta">
-            <span className="pill pill--type">{LISTING_TYPE_LABELS[listing.type]}</span>
-            <span>{listing.city}</span>
+            <span className="pill pill--type">{TYPE_LABELS[listing.type]}</span>
+            <span>{cityLabel(listing.city)}</span>
             <DeadlinePill deadline={listing.deadline} />
           </div>
         </header>
 
-        <p className="prose">{listing.description}</p>
+        <p className="prose" dir="auto">{listing.description}</p>
 
-        <aside className="side-panel" aria-label="Deadline, eligibility and tracker">
+        <aside className="side-panel" aria-label="الموعد والأهلية والمتابعة">
           <div className="side-panel__row">
-            <span className="side-panel__label">Deadline</span>
+            <span className="side-panel__label">آخر موعد للتقديم</span>
             <span>{formatDate(listing.deadline)}</span>
           </div>
 
           <div className="side-panel__row">
-            <span className="side-panel__label">Eligible years</span>
+            <span className="side-panel__label">السنوات المؤهلة</span>
             <span>{eligibilityText(listing.eligibilityYears)}</span>
             <span className={`pill pill--${hint}`}>{eligibilityHintText(hint, listing.eligibilityYears)}</span>
           </div>
 
           <div className="side-panel__row">
-            <span className="side-panel__label">Type</span>
-            <span>{LISTING_TYPE_LABELS[listing.type]}</span>
+            <span className="side-panel__label">النوع</span>
+            <span>{TYPE_LABELS[listing.type]}</span>
           </div>
 
           {canTrack && (
             <div className="side-panel__action">
               {tracked ? (
                 <Link className="btn btn--ghost" to="/tracker">
-                  In your tracker — open it
+                  في متابعتك — افتحها
                 </Link>
               ) : (
                 <button type="button" className="btn btn--clay" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Saving…' : 'Save to tracker'}
+                  {saving ? 'جارٍ الحفظ…' : 'حفظ في متابعتي'}
                 </button>
               )}
             </div>
           )}
 
           <p className="field__hint">
-            Talea does not submit applications. You apply on the organisation's own site and record
-            the progress here.
+            لا تقدّم طليعة الطلبات نيابةً عنك. قدّم عبر موقع الجهة نفسها، ثم سجّل تقدّمك هنا.
           </p>
         </aside>
       </article>

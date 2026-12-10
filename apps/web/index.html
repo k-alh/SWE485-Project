@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Talea — find and track CO-OP and graduate development opportunities." />
-    <title>Talea — CO-OP &amp; graduate opportunities</title>
+    <meta name="description" content="طليعة — ابحث عن فرص التدريب التعاوني وبرامج تطوير الخريجين وتابع طلباتك في مكان واحد." />
+    <meta name="theme-color" content="#0d121c" />
+    <title>طليعة — فرص التدريب التعاوني وتطوير الخريجين</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/brand/talea-mark-64.png" />
     <link rel="apple-touch-icon" href="/brand/talea-mark-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap"
+    />
     <script>
       (function () {
         var stored = null;
@@ -15,10 +22,8 @@
         } catch (error) {
           stored = null;
         }
-        var dark =
-          stored === 'dark' ||
-          (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        // Dark by default, like the reference design; a saved choice wins.
+        document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
       })();
     </script>
   </head>

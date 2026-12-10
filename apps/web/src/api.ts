@@ -1,11 +1,12 @@
 import type {
-  ExtractionDraftDto,
+  ExtractionOutcomeDto,
   ListingDto,
   ListingInput,
   PublicUser,
   TrackerEntryDto,
   TrackerStatus,
 } from '@talea/shared';
+import { translateMessage } from './lib/ar.js';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -22,14 +23,19 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      ...init.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      credentials: 'include',
+      ...init,
+      headers: {
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مرة أخرى.', null);
+  }
 
   if (response.status === 204) return undefined as T;
 
@@ -37,10 +43,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body = payload as { error?: { code?: string; message?: string; details?: unknown } } | null;
+    const code = body?.error?.code ?? 'UNKNOWN';
     throw new ApiError(
       response.status,
-      body?.error?.code ?? 'UNKNOWN',
-      body?.error?.message ?? 'Request failed.',
+      code,
+      translateMessage(body?.error?.message ?? 'Request failed.', code),
       body?.error?.details,
     );
   }
@@ -120,9 +127,9 @@ export const api = {
       body: JSON.stringify(patch),
     }),
 
-  adminExtract: (rawText: string) =>
-    request<{ draft: ExtractionDraftDto }>('/admin/extractions', {
+  adminExtract: (rawText: string, autoPublish = true) =>
+    request<ExtractionOutcomeDto>('/admin/extractions', {
       method: 'POST',
-      body: JSON.stringify({ rawText }),
+      body: JSON.stringify({ rawText, autoPublish }),
     }),
 };
