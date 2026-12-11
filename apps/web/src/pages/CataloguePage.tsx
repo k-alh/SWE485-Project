@@ -4,6 +4,7 @@ import type { ListingDto } from '@talea/shared';
 import { api } from '../api.js';
 import { ListingCard } from '../components/ListingCard.js';
 import { SearchIcon } from '../components/Icons.js';
+import { AssistantPanel, SparkleIcon } from '../components/AssistantPanel.js';
 import { cityLabel, countLabel } from '../lib/ar.js';
 
 const CITIES = [
@@ -39,6 +40,7 @@ export function CataloguePage() {
   const [type, setType] = useState<TypeFilter>('');
   const [city, setCity] = useState('');
   const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>('');
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const [items, setItems] = useState<ListingDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -101,6 +103,15 @@ export function CataloguePage() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
+
+        <button type="button" className="assistant-entry" onClick={() => setAssistantOpen(true)}>
+          <span className="assistant-entry__icon">
+            <SparkleIcon size={16} />
+          </span>
+          <span>
+            ما تدري من أين تبدأ؟ <strong>اسأل مساعد طليعة</strong> عن الفرص التي تناسب تخصصك
+          </span>
+        </button>
 
         {status === 'ready' && items.length > 0 && (
           <section className="stats stats--inline" aria-label="ملخص">
@@ -212,6 +223,8 @@ export function CataloguePage() {
           ))}
         </div>
       )}
+
+      <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
     </>
   );
 }

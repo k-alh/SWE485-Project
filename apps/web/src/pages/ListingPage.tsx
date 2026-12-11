@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { ApiError, api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
+import { CvReviewCard, CvReviewResult, INITIAL_CV_STATE } from '../components/CvReview.js';
+import type { CvState } from '../components/CvReview.js';
 import { BriefcaseIcon, CalendarIcon, PinIcon, ShieldIcon } from '../components/Icons.js';
 import { TYPE_LABELS, cityLabel, formatDate, orgInitial } from '../lib/ar.js';
 
@@ -26,11 +28,21 @@ export function ListingPage() {
   const [listing, setListing] = useState<ListingDto | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [error, setError] = useState('');
+  const [cv, setCv] = useState<CvState>(INITIAL_CV_STATE);
+  const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const showReview = () => {
+    requestAnimationFrame(() => {
+      reviewHeadingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      reviewHeadingRef.current?.focus({ preventScroll: true });
+    });
+  };
 
   useEffect(() => {
     if (!id) return;
     let active = true;
     setStatus('loading');
+    setCv(INITIAL_CV_STATE);
 
     api
       .listing(id)
@@ -127,6 +139,10 @@ export function ListingPage() {
               <InfoTile icon={<BriefcaseIcon size={20} />} label="النوع" value={TYPE_LABELS[listing.type]} />
             </div>
 
+            {cv.phase === 'done' && cv.review && (
+              <CvReviewResult review={cv.review} fileName={cv.fileName} headingRef={reviewHeadingRef} />
+            )}
+
             {listing.description && (
               <section className="section-card" aria-labelledby="about-heading">
                 <h2 id="about-heading">عن البرنامج</h2>
@@ -160,6 +176,7 @@ export function ListingPage() {
                 كل الفرص
               </Link>
             </div>
+            <CvReviewCard listingId={listing.id} state={cv} onChange={setCv} onShowReview={showReview} />
             <p className="source-note">
               <ShieldIcon size={16} />
               <span>المعلومات من الصفحة الرسمية للجهة، وتُحدَّث يوميًا.</span>

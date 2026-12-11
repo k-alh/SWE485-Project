@@ -116,6 +116,10 @@ const CODES: Record<string, string> = {
   UNAUTHENTICATED: 'سجّل الدخول للمتابعة.',
   FORBIDDEN: 'لا تملك صلاحية الوصول إلى هذه الصفحة.',
   INTERNAL: 'حدث خطأ من جهتنا. حاول مرة أخرى.',
+  RATE_LIMITED: 'طلبات كثيرة في وقت قصير. حاول مرة أخرى بعد دقائق.',
+  CV_UNREADABLE: 'لم نستطع قراءة الملف. ارفع سيرتك بصيغة PDF أو Word ‏(.docx).',
+  CV_NO_TEXT: 'يبدو أن الملف صورة ممسوحة. ارفع نسخة PDF فيها نص قابل للتحديد، أو ملف Word.',
+  FILE_TOO_LARGE: 'حجم الملف أكبر من 3 ميجابايت.',
 };
 
 export function translateMessage(message: string, code?: string): string {
