@@ -8,6 +8,7 @@ export interface HubFeature {
   tone: HubTone;
   /** Angle on the orbit in degrees: 0 is the right, 90 the bottom. */
   angle: number;
+  /** An address inside Talea; the home page reads ?type, ?status and ?assistant. */
   cta: { label: string; to: string };
 }
 
@@ -52,14 +53,14 @@ export const HUB_FEATURES: HubFeature[] = [
     description: 'كل زر «قدّم الآن» يأخذك إلى صفحة التقديم الرسمية للجهة نفسها.',
     tone: 'blue',
     angle: 138,
-    cta: { label: 'كيف يتم التقديم', to: '#apply' },
+    cta: { label: 'كيف يتم التقديم', to: '/about#apply' },
   },
   {
     title: 'تحديث يومي',
     description: 'تُراجَع مصادر الفرص كل صباح، وتُنشر الجديدة تلقائيًا.',
     tone: 'olive',
     angle: 180,
-    cta: { label: 'كيف تُحدَّث الفرص', to: '#updates' },
+    cta: { label: 'كيف تُحدَّث الفرص', to: '/about#updates' },
   },
   {
     title: 'بحث وتصفية',

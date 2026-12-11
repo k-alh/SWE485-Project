@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { ListingCard } from '../components/ListingCard.js';
 import { SearchIcon } from '../components/Icons.js';
 import { AssistantPanel, SparkleIcon } from '../components/AssistantPanel.js';
+import { FeatureHub } from '../components/FeatureHub.js';
 import { cityLabel, countLabel } from '../lib/ar.js';
 
 const CITIES = [
@@ -50,6 +51,24 @@ export function CataloguePage() {
     fromParam(params.get('status'), ['open', 'closing_soon', 'closed'] as const),
   );
   const [assistantOpen, setAssistantOpen] = useState(() => params.get('assistant') === 'open');
+  const listingsRef = useRef<HTMLDivElement>(null);
+  const firstParams = useRef(true);
+
+  // A hub link clicked on this page changes only the address: apply it, and bring
+  // the filtered list into view.
+  useEffect(() => {
+    if (firstParams.current) {
+      firstParams.current = false;
+      return;
+    }
+    setType(fromParam(params.get('type'), ['coop', 'gdp'] as const));
+    setDeadlineFilter(fromParam(params.get('status'), ['open', 'closing_soon', 'closed'] as const));
+    if (params.get('assistant') === 'open') {
+      setAssistantOpen(true);
+    } else {
+      listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [params]);
 
   const [items, setItems] = useState<ListingDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -142,7 +161,7 @@ export function CataloguePage() {
         )}
       </section>
 
-      <div className="listing-head">
+      <div className="listing-head" id="listings" ref={listingsRef}>
         <div>
           <h2>الفرص المتاحة</h2>
           <p className="results-line" style={{ margin: 0 }}>
@@ -232,6 +251,10 @@ export function CataloguePage() {
           ))}
         </div>
       )}
+
+      <div className="home-hub">
+        <FeatureHub />
+      </div>
 
       <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
     </>

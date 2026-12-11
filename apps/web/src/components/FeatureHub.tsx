@@ -6,7 +6,7 @@ import { HUB_CENTER, HUB_FEATURES, HUB_SIZE, hubLayout } from '../lib/hub.js';
 import type { HubTone } from '../lib/hub.js';
 
 /**
- * Talea's features orbiting the logo (About page). Lines carry a flowing dash into the
+ * Talea's features orbiting the logo (home and About pages). Lines carry a flowing dash into the
  * centre; the hub moves to the next feature every few seconds until the visitor points
  * at, clicks or tabs to one. On phones the same features show as a grid.
  */
@@ -74,18 +74,9 @@ function FeatureIcon({ tone, size = 30 }: { tone: HubTone; size?: number }) {
 }
 
 function CtaLink({ to, children }: { to: string; children: ReactNode }) {
-  const content = (
-    <>
-      {children} <span aria-hidden="true">←</span>
-    </>
-  );
-  return to.startsWith('#') ? (
-    <a className="btn btn--primary" href={to}>
-      {content}
-    </a>
-  ) : (
+  return (
     <Link className="btn btn--primary" to={to}>
-      {content}
+      {children} <span aria-hidden="true">←</span>
     </Link>
   );
 }

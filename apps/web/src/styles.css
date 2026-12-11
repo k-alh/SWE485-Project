@@ -755,6 +755,7 @@ code {
 
 /* Home: heading on one side, status switcher on the other, then pill selects. */
 .listing-head {
+  scroll-margin-top: 6rem;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -2114,7 +2115,13 @@ img.assistant-pick__logo {
   }
 }
 
-/* ---------- feature hub (About page) ---------- */
+/* ---------- feature hub (home and About pages) ---------- */
+
+.home-hub {
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
 
 .hub {
   display: flex;
