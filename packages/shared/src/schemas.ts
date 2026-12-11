@@ -70,8 +70,47 @@ export const extractionApproveSchema = z.object({
   listing: listingInputSchema,
 });
 
+/** One turn of the home-page assistant conversation. The browser keeps the history. */
+export const assistantMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(1000, 'Keep each message under 1000 characters.'),
+});
+
+export const assistantChatSchema = z.object({
+  messages: z
+    .array(assistantMessageSchema)
+    .min(1)
+    .max(12)
+    .refine((messages) => messages[messages.length - 1]?.role === 'user', {
+      message: 'The last message must be from the visitor.',
+    }),
+});
+
+/** Largest CV accepted for a review, before base64 encoding. */
+export const CV_MAX_BYTES = 3 * 1024 * 1024;
+
+export const CV_MIME_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const;
+
+export const cvReviewRequestSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.enum(CV_MIME_TYPES, {
+    errorMap: () => ({ message: 'Upload a PDF or Word (.docx) file.' }),
+  }),
+  /** The file itself, base64 encoded. */
+  data: z
+    .string()
+    .min(1)
+    .max(Math.ceil((CV_MAX_BYTES * 4) / 3) + 4, 'The file is larger than 3 MB.'),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ListingInput = z.infer<typeof listingInputSchema>;
 export type ListingPatch = z.infer<typeof listingPatchSchema>;
 export type ListingQuery = z.infer<typeof listingQuerySchema>;
 export type ExtractionRequest = z.infer<typeof extractionRequestSchema>;
+export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
+export type AssistantChatInput = z.infer<typeof assistantChatSchema>;
+export type CvReviewRequest = z.infer<typeof cvReviewRequestSchema>;

@@ -116,6 +116,35 @@ export interface SourcesStatusDto {
   recent: SourceItemDto[];
 }
 
+/** A listing the assistant suggests, with its reason in one line. */
+export interface AssistantPickDto {
+  listing: ListingDto;
+  why: string;
+}
+
+export interface AssistantReplyDto {
+  reply: string;
+  picks: AssistantPickDto[];
+  /** Short follow-up questions the visitor can tap. */
+  followUps: string[];
+  /** "ai:<model>", "offline" or "offline (ai fallback)". */
+  provider: string;
+}
+
+/** 1 far from the posting · 2 needs work · 3 close · 4 strong fit. */
+export type CvFitLevel = 1 | 2 | 3 | 4;
+
+export interface CvReviewDto {
+  fit: CvFitLevel;
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  tips: Array<{ title: string; detail: string }>;
+  /** One line from the CV and a stronger version; null when there is nothing to rewrite. */
+  rewrite: { before: string; after: string } | null;
+  provider: string;
+}
+
 export interface ApiErrorBody {
   error: {
     code: string;
