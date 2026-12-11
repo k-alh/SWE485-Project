@@ -95,6 +95,25 @@ Only a signed-in admin may create, edit, archive, extract or run the source chec
 
 *Acceptance*: any admin route called without an admin session gets 401.
 
+### FR-12 — Opportunity assistant
+
+A visitor describes their major, year or preferred city in a chat panel on the home page,
+and the assistant answers in Arabic with up to four published listings that fit, each with a
+one-line reason and a link to its page, plus short follow-up questions. It suggests nothing
+outside the published catalogue and never promises eligibility. With no AI available,
+keyword matching over the catalogue answers instead and says so.
+
+*Acceptance*: see `specs/assistant/SPEC.md`.
+
+### FR-13 — CV review for one listing
+
+On a listing page a visitor uploads a PDF or Word CV (3 MB at most) and gets a review for
+that listing: a fit level from 1 to 4, strengths, gaps, up to four tips and an optional
+rewrite of one line from the CV. An unreadable file (for example a scanned image) gets a
+clear error. The CV is never stored.
+
+*Acceptance*: see `specs/assistant/SPEC.md`.
+
 ## Non-functional
 
 ### NFR-1 — Credential handling

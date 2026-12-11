@@ -108,3 +108,16 @@ none, and the review log says so.
 UI was still changing shape. The trade is recorded rather than hidden, and `REVIEW.md`
 lists what a browser pass covered.
 **Serves:** NFR-3, with the gap stated.
+
+## D12 — An AI assistant and a one-time CV review, against two former non-goals
+
+**Rejected:** keeping "a recommendation or ranking algorithm" and "CV or document uploads"
+as non-goals and leaving students to search on their own.
+**Accepted cost:** two public endpoints that each make a paid model call, a per-instance
+rate limit that slows abuse rather than stopping it, PDF and Word parsing in the API, and
+CV text passing through the AI gateway. Advice from a model can be wrong; the interface
+says so beside every answer.
+**Why:** the owner asked for both after reviewing designs. The narrowed rules keep what the
+non-goals protected: suggestions come only from published listings, nothing about a
+visitor is stored, and no account is needed.
+**Serves:** FR-12, FR-13. See [ADR 0008](adr/0008-ai-assistant-and-cv-review.md).

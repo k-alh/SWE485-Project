@@ -405,3 +405,87 @@ Six-month cooperative training placement with the cloud operations team, coverin
     expect(response.statusCode).toBe(401);
   });
 });
+
+describe('assistant and CV review (public)', () => {
+  let openId = '';
+  let archivedId = '';
+
+  beforeAll(async () => {
+    const open = await prisma.listing.create({
+      data: {
+        title: 'برنامج التدريب التعاوني في السوق المالية',
+        organisation: 'جهة مالية للاختبار',
+        type: 'coop',
+        city: 'Riyadh',
+        description: 'تدريب تعاوني لطلاب المالية في الجهة المشغلة للسوق المالية.',
+        dedupeKey: 'assistant-open',
+        isActive: true,
+      },
+    });
+    const archived = await prisma.listing.create({
+      data: {
+        title: 'برنامج مؤرشف في المالية',
+        organisation: 'جهة مالية مؤرشفة',
+        type: 'coop',
+        city: 'Riyadh',
+        description: 'تدريب تعاوني في المالية لم يعد متاحًا للطلاب.',
+        dedupeKey: 'assistant-archived',
+        isActive: false,
+      },
+    });
+    openId = open.id;
+    archivedId = archived.id;
+  });
+
+  it('suggests only published listings, without an account', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/assistant/chat',
+      payload: { messages: [{ role: 'user', content: 'أنا طالب مالية، وش يناسبني؟' }] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const ids = response.json().picks.map((pick: { listing: { id: string } }) => pick.listing.id);
+    expect(ids).toContain(openId);
+    expect(ids).not.toContain(archivedId);
+  });
+
+  it('rejects a conversation that does not end with the visitor', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/assistant/chat',
+      payload: { messages: [{ role: 'assistant', content: 'مرحبًا' }] },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('refuses a CV that is not a PDF or Word file', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/listings/${openId}/cv-review`,
+      payload: { fileName: 'cv.png', mimeType: 'image/png', data: Buffer.from('png').toString('base64') },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('does not review a CV for an archived listing', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/listings/${archivedId}/cv-review`,
+      payload: { fileName: 'cv.pdf', mimeType: 'application/pdf', data: Buffer.from('%PDF-1.4').toString('base64') },
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('answers 422 for a file it cannot read and stores nothing', async () => {
+    const before = await prisma.listing.count();
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/listings/${openId}/cv-review`,
+      payload: { fileName: 'cv.pdf', mimeType: 'application/pdf', data: Buffer.from('not a pdf at all').toString('base64') },
+    });
+    expect(response.statusCode).toBe(422);
+    expect(response.json().error.code).toBe('CV_UNREADABLE');
+    expect(await prisma.listing.count()).toBe(before);
+  });
+});

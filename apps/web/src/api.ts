@@ -1,4 +1,8 @@
 import type {
+  AssistantMessage,
+  AssistantReplyDto,
+  CvReviewDto,
+  CvReviewRequest,
   ExtractionOutcomeDto,
   SourceRunSummaryDto,
   SourcesStatusDto,
@@ -107,6 +111,19 @@ export const api = {
   adminRunSources: () =>
     request<{ ran: boolean; reason: string | null; results: SourceRunSummaryDto[] }>('/admin/sources/run', {
       method: 'POST',
+    }),
+
+  assistantChat: (messages: AssistantMessage[]) =>
+    request<AssistantReplyDto>('/assistant/chat', {
+      method: 'POST',
+      body: JSON.stringify({ messages }),
+    }),
+
+  cvReview: (listingId: string, file: CvReviewRequest, signal?: AbortSignal) =>
+    request<{ review: CvReviewDto }>(`/listings/${listingId}/cv-review`, {
+      method: 'POST',
+      body: JSON.stringify(file),
+      signal,
     }),
 
   adminExtract: (rawText: string, autoPublish = true) =>
