@@ -56,6 +56,20 @@
   --shadow-lift: 0 12px 30px -12px rgba(23, 35, 27, 0.18);
   --topbar-bg: rgba(255, 250, 240, 0.92);
 
+  --tone-green-bg: #e3efdc;  --tone-green-fg: #2e5b2a;
+  --tone-teal-bg: #ddf0ee;   --tone-teal-fg: #0f6464;
+  --tone-violet-bg: #ece6fa; --tone-violet-fg: #5b3fa6;
+  --tone-pink-bg: #f8e3ee;   --tone-pink-fg: #9c2f66;
+  --tone-amber-bg: #fbebcb;  --tone-amber-fg: #7a4b00;
+  --tone-blue-bg: #e1ecf8;   --tone-blue-fg: #1d5592;
+  --tone-olive-bg: #eef0d6;  --tone-olive-fg: #545e12;
+  --tone-rose-bg: #f9e3e1;   --tone-rose-fg: #a3372f;
+  --hub-line: rgba(23, 35, 27, 0.16);
+  --hub-orbit: rgba(23, 35, 27, 0.22);
+  --hub-ring-fill: rgba(46, 91, 42, 0.05);
+  --hub-ring-line: rgba(46, 91, 42, 0.22);
+  --hub-wave: rgba(46, 91, 42, 0.35);
+
   color-scheme: light;
 }
 
@@ -109,6 +123,20 @@
   --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.35), 0 18px 40px -28px rgba(0, 0, 0, 0.9);
   --shadow-lift: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
   --topbar-bg: rgba(13, 18, 28, 0.85);
+
+  --tone-green-bg: rgba(84, 192, 138, 0.16);   --tone-green-fg: #54c08a;
+  --tone-teal-bg: rgba(79, 209, 197, 0.15);    --tone-teal-fg: #4fd1c5;
+  --tone-violet-bg: rgba(167, 139, 250, 0.16); --tone-violet-fg: #a78bfa;
+  --tone-pink-bg: rgba(244, 114, 182, 0.15);   --tone-pink-fg: #f472b6;
+  --tone-amber-bg: rgba(245, 180, 84, 0.15);   --tone-amber-fg: #f5b454;
+  --tone-blue-bg: rgba(96, 165, 250, 0.15);    --tone-blue-fg: #60a5fa;
+  --tone-olive-bg: rgba(197, 209, 106, 0.15);  --tone-olive-fg: #c5d16a;
+  --tone-rose-bg: rgba(242, 139, 130, 0.15);   --tone-rose-fg: #f28b82;
+  --hub-line: rgba(255, 255, 255, 0.14);
+  --hub-orbit: rgba(255, 255, 255, 0.16);
+  --hub-ring-fill: rgba(84, 192, 138, 0.05);
+  --hub-ring-line: rgba(84, 192, 138, 0.28);
+  --hub-wave: rgba(84, 192, 138, 0.45);
 
   color-scheme: dark;
 }
@@ -1295,24 +1323,8 @@ code {
   font-size: 1.75rem;
 }
 
-.about__features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.1rem;
-}
-
-.about__feature {
-  align-content: start;
-  gap: 0.75rem;
-}
-
-.about__feature h3 {
-  font-size: 1.1rem;
-}
-
-.about__feature p {
-  color: var(--fg-soft);
-  line-height: 1.8;
+.about .section-card[id] {
+  scroll-margin-top: 6rem;
 }
 
 .about__columns {
@@ -2099,6 +2111,323 @@ img.assistant-pick__logo {
 
   .assistant-entry {
     font-size: 0.88rem;
+  }
+}
+
+/* ---------- feature hub (About page) ---------- */
+
+.hub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2.5rem;
+  padding: 2.5rem 0;
+}
+
+.hub__text {
+  flex: 1 1 20rem;
+  max-width: 24rem;
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.hub__title {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.3;
+}
+
+.hub__accent {
+  display: inline;
+}
+
+.hub__lede {
+  color: var(--fg-soft);
+  font-size: 1.05rem;
+  line-height: 1.85;
+}
+
+.hub-card {
+  width: 100%;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.4rem;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  min-height: 14rem;
+  align-content: start;
+}
+
+.hub-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.hub-card__icon,
+.hub-chip__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+.hub-card__count {
+  font-size: 0.82rem;
+  color: var(--fg-soft);
+}
+
+.hub-card h3 {
+  font-size: 1.3rem;
+}
+
+.hub-card p {
+  color: var(--fg-soft);
+  line-height: 1.85;
+}
+
+.hub-card .btn {
+  justify-self: start;
+}
+
+.tone-green { background: var(--tone-green-bg); color: var(--tone-green-fg); }
+.tone-teal { background: var(--tone-teal-bg); color: var(--tone-teal-fg); }
+.tone-violet { background: var(--tone-violet-bg); color: var(--tone-violet-fg); }
+.tone-pink { background: var(--tone-pink-bg); color: var(--tone-pink-fg); }
+.tone-amber { background: var(--tone-amber-bg); color: var(--tone-amber-fg); }
+.tone-blue { background: var(--tone-blue-bg); color: var(--tone-blue-fg); }
+.tone-olive { background: var(--tone-olive-bg); color: var(--tone-olive-fg); }
+.tone-rose { background: var(--tone-rose-bg); color: var(--tone-rose-fg); }
+
+.hub__stage {
+  position: relative;
+  flex: 999 1 36rem;
+  max-width: 900px;
+  aspect-ratio: 900 / 680;
+}
+
+.hub__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hub__orbit {
+  fill: none;
+  stroke: var(--hub-orbit);
+  stroke-width: 1.6;
+  stroke-dasharray: 1.5 9;
+  stroke-linecap: round;
+  transform-origin: 450px 340px;
+  animation: hubSpin 90s linear infinite;
+}
+
+.hub__line {
+  fill: none;
+  stroke: var(--hub-line);
+  stroke-width: 1.4;
+}
+
+.hub__flow {
+  fill: none;
+  stroke: var(--primary-text);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.55;
+  stroke-dasharray: 14 320;
+  animation: hubFlow 2.6s linear infinite;
+}
+
+.hub__flow.is-active {
+  opacity: 1;
+  stroke-dasharray: 22 120;
+  animation-duration: 1.1s;
+}
+
+.hub__ring {
+  fill: var(--hub-ring-fill);
+  stroke: var(--hub-ring-line);
+  stroke-width: 1;
+}
+
+.hub__wave {
+  fill: none;
+  stroke: var(--hub-wave);
+  stroke-width: 1.5;
+  animation: hubWave 3.2s ease-out infinite;
+}
+
+.hub__logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 9.8%;
+  min-width: 56px;
+  aspect-ratio: 1;
+  display: grid;
+}
+
+.hub__logo .mark {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 28% !important;
+  animation: hubBreathe 4s ease-in-out infinite;
+}
+
+.hub__logo .mark svg {
+  width: 64%;
+  height: 64%;
+}
+
+.hub-node {
+  position: absolute;
+  width: 10.2%;
+  transform: translate(-50%, -50%);
+  animation: hubFloat 6s ease-in-out infinite;
+}
+
+.hub-node__label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--fg-soft);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hub-node__label--above {
+  bottom: calc(100% + 0.55rem);
+}
+
+.hub-node__label--below {
+  top: calc(100% + 0.55rem);
+}
+
+.hub-tile {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line-soft);
+  border-radius: 28%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hub-tile svg {
+  width: 34%;
+  height: 34%;
+}
+
+.hub-tile.is-active {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px currentColor, 0 14px 40px -8px currentColor;
+}
+
+.hub__grid {
+  display: none;
+}
+
+@keyframes hubFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+@keyframes hubFlow {
+  from { stroke-dashoffset: 334; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes hubWave {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+@keyframes hubSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hubBreathe {
+  0%, 100% { box-shadow: 0 0 0 0 var(--hub-wave); }
+  50% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@media (max-width: 760px) {
+  .hub__stage {
+    display: none;
+  }
+
+  /* heading, then the grid of features, then the card */
+  .hub__text {
+    display: contents;
+  }
+
+  .hub .hero__kicker {
+    align-self: flex-start;
+  }
+
+  .hub-card {
+    order: 2;
+  }
+
+  .hub__grid {
+    order: 1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .hub {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+}
+
+.hub-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hub-chip__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.hub-chip.is-active {
+  border-color: var(--primary-text);
+  box-shadow: 0 0 0 1px var(--primary-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub__orbit,
+  .hub__flow,
+  .hub__wave,
+  .hub-node,
+  .hub__logo .mark {
+    animation: none;
   }
 }
 

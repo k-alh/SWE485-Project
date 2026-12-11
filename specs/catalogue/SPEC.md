@@ -21,6 +21,9 @@ front door: it must answer "what is open, what closes soon, and can I apply?" at
 
 | Rule | Detail | Requirement |
 | --- | --- | --- |
+| Motion is optional | The About page's feature hub cycles through Talea's features and the footer draws «طليعة» in dots that move away from the pointer; both stop for visitors who ask for reduced motion, the hub works by keyboard, and phones get a grid instead of the orbit | FR-1 |
+| Links into the catalogue | `/?type=coop|gdp`, `/?status=open|closing_soon|closed` and `/?assistant=open` open the catalogue filtered or with the assistant open; unknown values are ignored | FR-1, FR-12 |
+| The font is served by Talea | IBM Plex Sans Arabic is bundled with the web app; no request goes to Google Fonts | NFR |
 | About and contact are public | `/about` explains what Talea does and how listings are updated; the header and footer link to it, and «تواصل معنا» opens an email to `talea.coop.gdp@gmail.com` (`apps/web/src/lib/site.ts`) | FR-1 |
 | Only active listings are public | Archived rows are excluded unless the caller is an admin asking for `includeArchived` | FR-8 |
 | Deadline status is computed | `open` > 7 days, `closing_soon` within 7 days, `closed` after the deadline day | FR-6 |
