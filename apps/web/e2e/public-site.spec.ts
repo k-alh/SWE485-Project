@@ -41,6 +41,21 @@ test('the admin signs in from the footer link and manages listings', async ({ pa
   await expect(page.getByRole('link', { name: 'دخول المشرف' })).toHaveCount(0);
 });
 
+test('the footer opens the about page and a contact email', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.locator('footer');
+
+  await expect(footer.getByRole('link', { name: 'تواصل معنا' })).toHaveAttribute(
+    'href',
+    /^mailto:talea\.coop\.gdp@gmail\.com/,
+  );
+
+  await footer.getByRole('link', { name: 'عن طليعة' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'كيف تُحدَّث الفرص؟' })).toBeVisible();
+  await expect(page.getByText(/نموذج أولي/)).toHaveCount(0);
+});
+
 test('there is no tracker or registration any more', async ({ page }) => {
   await page.goto('/tracker');
   await expect(page.getByRole('heading', { name: 'الصفحة غير موجودة' })).toBeVisible();

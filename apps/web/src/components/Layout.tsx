@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.js';
 import { BrandMark } from './BrandMark.js';
 import { ThemeToggle } from './ThemeToggle.js';
+import { CONTACT_EMAIL, CONTACT_MAILTO } from '../lib/site.js';
 
 export function Layout() {
   const { user, logout } = useAuth();
@@ -18,25 +19,6 @@ export function Layout() {
         انتقل إلى المحتوى
       </a>
 
-      <div className="announce">
-        <div className="announce__inner">
-          <svg
-            className="announce__icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
-          <span>نموذج أولي أكاديمي لمقرر SWE485 — تحقّق دائمًا من التفاصيل في صفحة التقديم الرسمية</span>
-        </div>
-      </div>
-
       <header className="topbar">
         <div className="topbar__inner">
           <Link to="/" className="wordmark" aria-label="طليعة — الصفحة الرئيسية">
@@ -48,6 +30,7 @@ export function Layout() {
             <NavLink to="/" end>
               الفرص
             </NavLink>
+            <NavLink to="/about">عن طليعة</NavLink>
             {user?.role === 'admin' && (
               <NavLink to="/admin" end>
                 إضافة بالذكاء الاصطناعي
@@ -80,26 +63,36 @@ export function Layout() {
       <footer className="footer">
         <div className="footer__inner">
           <div className="footer__brand">
-            <span className="footer__wordmark">
+            <Link to="/" className="footer__wordmark" aria-label="طليعة — الصفحة الرئيسية">
               <BrandMark />
               طليعة
-            </span>
+            </Link>
             <p>
-              طليعة نموذج أولي لمشروع دراسي. تُحدَّث فرص التدريب التعاوني يوميًا من مصادر عامة، ولا
-              يتم تقديم أي طلبات من خلال المنصة — التقديم يكون عبر صفحة الجهة الرسمية.
+              فرص التدريب التعاوني وبرامج تطوير الخريجين في السعودية في مكان واحد، مع آخر موعد ورابط
+              التقديم الرسمي لكل جهة.
             </p>
           </div>
-          <p className="footer__meta">
-            © {new Date().getFullYear()} طليعة
+
+          <nav className="footer__nav" aria-label="روابط التذييل">
+            <Link className="footer__nav-link" to="/about">
+              عن طليعة
+            </Link>
+            <a className="footer__nav-link" href={CONTACT_MAILTO}>
+              تواصل معنا
+            </a>
             {!user && (
-              <>
-                {' · '}
-                <Link className="footer__link" to="/login">
-                  دخول المشرف
-                </Link>
-              </>
+              <Link className="footer__nav-link footer__nav-link--quiet" to="/login">
+                دخول المشرف
+              </Link>
             )}
-          </p>
+          </nav>
+        </div>
+
+        <div className="footer__bottom">
+          <p>© {new Date().getFullYear()} طليعة</p>
+          <a className="footer__email" href={CONTACT_MAILTO} dir="ltr">
+            {CONTACT_EMAIL}
+          </a>
         </div>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.js';
 import { Layout } from './components/Layout.js';
+import { AboutPage } from './pages/AboutPage.js';
 import { AdminPage } from './pages/AdminPage.js';
 import { CataloguePage } from './pages/CataloguePage.js';
 import { ListingsPage } from './pages/ListingsPage.js';
@@ -16,6 +17,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<CataloguePage />} />
         <Route path="listings/:id" element={<ListingPage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route
           path="admin"
           element={
