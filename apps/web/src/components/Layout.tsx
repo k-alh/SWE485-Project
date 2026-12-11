@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.js';
 import { BrandMark } from './BrandMark.js';
+import { DotWordmark } from './DotWordmark.js';
 import { ThemeToggle } from './ThemeToggle.js';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../lib/site.js';
 
@@ -61,19 +62,11 @@ export function Layout() {
       </main>
 
       <footer className="footer">
-        <div className="footer__inner">
-          <div className="footer__brand">
-            <Link to="/" className="footer__wordmark" aria-label="طليعة — الصفحة الرئيسية">
-              <BrandMark />
-              طليعة
-            </Link>
-            <p>
-              فرص التدريب التعاوني وبرامج تطوير الخريجين في السعودية في مكان واحد، مع آخر موعد ورابط
-              التقديم الرسمي لكل جهة.
-            </p>
-          </div>
-
+        <div className="footer__top">
           <nav className="footer__nav" aria-label="روابط التذييل">
+            <Link className="footer__nav-link" to="/">
+              الفرص
+            </Link>
             <Link className="footer__nav-link" to="/about">
               عن طليعة
             </Link>
@@ -86,14 +79,15 @@ export function Layout() {
               </Link>
             )}
           </nav>
+          <p className="footer__meta">
+            © {new Date().getFullYear()} طليعة ·{' '}
+            <a className="footer__email" href={CONTACT_MAILTO} dir="ltr">
+              {CONTACT_EMAIL}
+            </a>
+          </p>
+          <p className="footer__note">تُحدَّث الفرص يوميًا الساعة 6:00 صباحًا</p>
         </div>
-
-        <div className="footer__bottom">
-          <p>© {new Date().getFullYear()} طليعة</p>
-          <a className="footer__email" href={CONTACT_MAILTO} dir="ltr">
-            {CONTACT_EMAIL}
-          </a>
-        </div>
+        <DotWordmark />
       </footer>
     </div>
   );

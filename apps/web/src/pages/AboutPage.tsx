@@ -1,31 +1,16 @@
-import { Link } from 'react-router-dom';
-import { BriefcaseIcon, CalendarIcon, SearchIcon, ShieldIcon } from '../components/Icons.js';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { FeatureHub } from '../components/FeatureHub.js';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../lib/site.js';
 
-const FEATURES = [
-  {
-    icon: <BriefcaseIcon size={20} />,
-    title: 'كل الفرص في مكان واحد',
-    text: 'اسم الجهة، والمدينة، وآخر موعد للتقديم، ونبذة قصيرة عن كل برنامج، في صفحة واحدة.',
-  },
-  {
-    icon: <CalendarIcon size={20} />,
-    title: 'المواعيد أولًا',
-    text: 'الفرص الأقرب إغلاقًا تظهر أولًا، وتُعلَّم كل فرصة تُغلق خلال سبعة أيام حتى لا تفوتك.',
-  },
-  {
-    icon: <SearchIcon size={20} />,
-    title: 'بحث وتصفية',
-    text: 'ابحث باسم الجهة أو البرنامج أو المدينة، وصفِّ النتائج حسب النوع والمدينة وحالة التقديم.',
-  },
-  {
-    icon: <ShieldIcon size={20} />,
-    title: 'دون حساب',
-    text: 'تصفّح كل شيء مباشرة؛ لا تسجيل ولا كلمات مرور، ولا نطلب أي بيانات شخصية.',
-  },
-];
-
 export function AboutPage() {
+  const { hash } = useLocation();
+
+  // The page renders after the browser looks for #updates or #apply, so scroll here.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
+
   return (
     <div className="about">
       <section className="hero hero--compact">
@@ -44,21 +29,10 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="about__section" aria-labelledby="features-heading">
-        <h2 id="features-heading">ماذا تجد في طليعة؟</h2>
-        <div className="about__features">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="section-card about__feature">
-              <span className="info-tile__icon">{feature.icon}</span>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <FeatureHub />
 
       <div className="about__columns">
-        <section className="section-card" aria-labelledby="updates-heading">
+        <section className="section-card" id="updates" aria-labelledby="updates-heading">
           <h2 id="updates-heading">كيف تُحدَّث الفرص؟</h2>
           <p className="prose">
             تراجع طليعة صفحات الفرص العامة مرة كل يوم، وتأخذ من كل إعلان اسم الجهة والمدينة والموعد
@@ -67,7 +41,7 @@ export function AboutPage() {
           </p>
         </section>
 
-        <section className="section-card" aria-labelledby="apply-heading">
+        <section className="section-card" id="apply" aria-labelledby="apply-heading">
           <h2 id="apply-heading">التقديم من موقع الجهة</h2>
           <p className="prose">
             طليعة لا تستقبل طلبات ولا تقدّم نيابةً عنك. زر «قدّم الآن» ينقلك إلى صفحة التقديم الرسمية

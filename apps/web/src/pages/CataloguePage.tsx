@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { listingStatus } from '@talea/shared';
 import type { ListingDto } from '@talea/shared';
 import { api } from '../api.js';
@@ -34,13 +35,21 @@ const DEADLINE_CHIPS: Array<{ value: DeadlineFilter; label: string }> = [
   { value: 'closed', label: 'مغلقة' },
 ];
 
+/** Links from elsewhere (the About page's hub) can open the page pre-filtered. */
+function fromParam<T extends string>(value: string | null, allowed: readonly T[]): T | '' {
+  return value && (allowed as readonly string[]).includes(value) ? (value as T) : '';
+}
+
 export function CataloguePage() {
+  const [params] = useSearchParams();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [type, setType] = useState<TypeFilter>('');
+  const [type, setType] = useState<TypeFilter>(() => fromParam(params.get('type'), ['coop', 'gdp'] as const));
   const [city, setCity] = useState('');
-  const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>('');
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>(() =>
+    fromParam(params.get('status'), ['open', 'closing_soon', 'closed'] as const),
+  );
+  const [assistantOpen, setAssistantOpen] = useState(() => params.get('assistant') === 'open');
 
   const [items, setItems] = useState<ListingDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
