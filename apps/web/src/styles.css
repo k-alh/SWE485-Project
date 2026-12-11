@@ -328,43 +328,23 @@ code {
   background: var(--footer-bg);
   color: var(--footer-faint);
   font-size: 0.9rem;
+  overflow: hidden;
 }
 
-.footer__inner {
+.footer__top {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 2.75rem 2rem 2rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem 2.5rem;
-}
-
-.footer__brand {
+  padding: 2.25rem 1.5rem 0.5rem;
   display: grid;
-  gap: 0.6rem;
-  max-width: 30rem;
-}
-
-.footer__wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: fit-content;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--footer-fg);
-  text-decoration: none;
-}
-
-.footer__brand p {
-  line-height: 1.8;
+  justify-items: center;
+  gap: 0.55rem;
+  text-align: center;
 }
 
 .footer__nav {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.25rem 0.5rem;
 }
 
@@ -388,27 +368,31 @@ code {
   color: var(--footer-faint);
 }
 
-.footer__bottom {
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 1.1rem 2rem 1.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  font-size: 0.85rem;
+.footer__meta {
+  color: var(--footer-fg);
+}
+
+.footer__note {
+  font-size: 0.84rem;
 }
 
 .footer__email {
-  color: var(--footer-faint);
+  color: inherit;
   text-decoration: none;
 }
 
 .footer__email:hover {
-  color: var(--footer-fg);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.dot-wordmark {
+  display: block;
+  width: 100%;
+  max-width: 1440px;
+  height: clamp(200px, 30vw, 440px);
+  margin: 0 auto;
+  cursor: crosshair;
 }
 
 /* ---------- buttons ---------- */
@@ -2564,8 +2548,7 @@ img.assistant-pick__logo {
     padding: 3rem 1.25rem 2.5rem;
   }
 
-  .footer__inner,
-  .footer__bottom {
+  .footer__top {
     padding-inline: 1rem;
   }
 
