@@ -24,6 +24,15 @@ const OFFLINE_FALLBACK = 'offline (ai fallback)';
 const MAX_PICKS = 4;
 const MAX_CATALOGUE = 80;
 
+/**
+ * Records why the AI call failed (status code, timeout, bad JSON) so a wrong key or
+ * model shows up in the server logs. Never logs what the visitor sent.
+ */
+function logAiFailure(feature: 'assistant' | 'cv-review', error: unknown): void {
+  const reason = error instanceof Error ? error.message : 'unknown error';
+  console.warn(`[ai] ${feature} fell back to offline rules: ${reason}`);
+}
+
 const text = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
@@ -197,7 +206,8 @@ export async function suggestListings(
       `CATALOGUE (today is ${new Date().toISOString().slice(0, 10)}):\n${catalogueLines(catalogue)}\n\nCONVERSATION:\n${conversation}`,
     );
     return normaliseAssistantOutput(parsed, catalogue, `ai:${config.ai.model}`);
-  } catch {
+  } catch (error) {
+    logAiFailure('assistant', error);
     return offlineSuggest(messages, catalogue, OFFLINE_FALLBACK);
   }
 }
@@ -380,7 +390,8 @@ export async function reviewCv(cvText: string, listing: ListingDto): Promise<CvR
   try {
     const parsed = await chatJson(REVIEW_PROMPT, `OPPORTUNITY:\n${opportunity}\n\nCV:\n<<<\n${cvText}\n>>>`);
     return normaliseReviewOutput(parsed, cvText, `ai:${config.ai.model}`);
-  } catch {
+  } catch (error) {
+    logAiFailure('cv-review', error);
     return offlineReview(cvText, listing, OFFLINE_FALLBACK);
   }
 }
