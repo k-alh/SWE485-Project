@@ -9,8 +9,8 @@ gets recorded in `docs/trade-offs.md` first.
 
 | Ceiling | Limit | Current |
 | --- | --- | --- |
-| Screens | 6 | 5 (catalogue, listing, admin sign-in, add listing, manage listings) |
-| API endpoints | 15 | 12 |
+| Screens | 6 | 6 (catalogue, listing, about, admin sign-in, add listing, manage listings) |
+| API endpoints | 15 | 14 |
 | Database tables | 8 | 4 |
 | Roles | 2 | 1 (admin; the site itself needs no account) |
 | Deploy targets | 1 | 1 (Vercel, two services) |
@@ -24,9 +24,11 @@ Not built, not planned, not "nice to have later" in this course:
   `robots.txt` (ADR 0005, 0006)
 - logging in to, or calling private APIs of, any source site
 - applying to opportunities from inside Talea
-- CV or document uploads
+- storing CVs or documents: a CV uploaded for a review is read once in memory and never
+  saved (ADR 0008)
 - email, SMS or push notifications
-- a recommendation or ranking algorithm
+- recommendations from anything but the published catalogue, or ranking by anything but
+  deadline: the assistant only points to listings Talea already shows (ADR 0008)
 - storing anything about students or visitors
 
 If a feature request needs one of these, the answer is no, and the reason goes in
@@ -53,6 +55,10 @@ If a feature request needs one of these, the answer is no, and the reason goes i
   extracted title.
 - Missing fields are reported as missing, never invented. Defaults are marked as
   defaults.
+- The assistant suggests only listings from the published catalogue it was given; an id
+  the model invents is dropped. It never promises eligibility or acceptance.
+- A CV review is grounded in the CV and the listing it is for. A suggested rewrite is kept
+  only if the line it rewrites is really in the CV. The CV is never stored or logged.
 - The provider is configuration: any OpenAI-compatible gateway via `AI_BASE_URL`,
   `AI_MODEL` and `AI_API_KEY`. With no key the deterministic offline extractor runs, so
   tests and CI never need a key or a network call.
