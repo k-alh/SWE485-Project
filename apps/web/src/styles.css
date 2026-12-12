@@ -2117,10 +2117,16 @@ img.assistant-pick__logo {
 
 /* ---------- feature hub (home and About pages) ---------- */
 
-.home-hub {
-  margin-top: 4rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
+/* Inside the home hero: full width, text back to the reading side. */
+.hub--in-hero {
+  width: 100%;
+  max-width: var(--max-width);
+  padding: 0.5rem 0 1rem;
+  text-align: start;
+}
+
+.hub--in-hero .hub__text {
+  align-content: center;
 }
 
 .hub {

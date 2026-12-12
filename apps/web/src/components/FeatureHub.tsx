@@ -84,7 +84,12 @@ function CtaLink({ to, children }: { to: string; children: ReactNode }) {
 const CYCLE_MS = 3200;
 const LAYOUT = hubLayout();
 
-export function FeatureHub() {
+interface FeatureHubProps {
+  /** The home page shows the hub inside its hero, which already has the headline. */
+  withHeading?: boolean;
+}
+
+export function FeatureHub({ withHeading = true }: FeatureHubProps) {
   const [active, setActive] = useState(2);
   const [paused, setPaused] = useState(false);
   const [reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -103,12 +108,19 @@ export function FeatureHub() {
   const feature = HUB_FEATURES[active]!;
 
   return (
-    <section className="hub" aria-labelledby="hub-title">
+    <section
+      className={`hub${withHeading ? '' : ' hub--in-hero'}`}
+      {...(withHeading ? { 'aria-labelledby': 'hub-title' } : { 'aria-label': 'مزايا طليعة' })}
+    >
       <div className="hub__text">
-        <span className="hero__kicker">كيف تعمل طليعة</span>
-        <h2 id="hub-title" className="hub__title">
-          كل ما تحتاجه للتدريب التعاوني <span className="hero__accent hub__accent">في مكان واحد</span>
-        </h2>
+        {withHeading && (
+          <>
+            <span className="hero__kicker">كيف تعمل طليعة</span>
+            <h2 id="hub-title" className="hub__title">
+              كل ما تحتاجه للتدريب التعاوني <span className="hero__accent hub__accent">في مكان واحد</span>
+            </h2>
+          </>
+        )}
         <p className="hub__lede">مرّر المؤشر على أي ميزة، أو اضغطها، لتعرف ما تقدّمه لك.</p>
 
         <div className="hub-card" aria-live="polite">
