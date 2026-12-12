@@ -152,24 +152,27 @@ export function FeatureHub({ withHeading = true }: FeatureHubProps) {
           {LAYOUT.map((node, index) => (
             <g key={index}>
               <path className="hub__line" d={node.path} />
+              {/* pathLength 100: every line is measured the same, so all the dashes reach the
+                  centre together, whatever each line's real length */}
               <path
                 className={`hub__flow${index === active ? ' is-active' : ''}`}
                 d={node.path}
-                style={{ animationDelay: `-${index * 0.45}s` }}
+                pathLength={100}
               />
             </g>
           ))}
           {[138, 110, 86, 64].map((r) => (
             <circle key={r} className="hub__ring" cx={HUB_CENTER.x} cy={HUB_CENTER.y} r={r} />
           ))}
-          {[0, 1.6].map((delay) => (
+          {/* one ripple as the dashes arrive, a softer one half a cycle later */}
+          {['is-arrival', 'is-echo'].map((kind) => (
             <circle
-              key={delay}
-              className="hub__wave"
+              key={kind}
+              className={`hub__wave ${kind}`}
               cx={HUB_CENTER.x}
               cy={HUB_CENTER.y}
               r={64}
-              style={{ animationDelay: `${delay}s`, transformOrigin: `${HUB_CENTER.x}px ${HUB_CENTER.y}px` }}
+              style={{ transformOrigin: `${HUB_CENTER.x}px ${HUB_CENTER.y}px` }}
             />
           ))}
         </svg>
