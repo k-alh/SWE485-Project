@@ -190,8 +190,24 @@ export function canonicalCity(text: string): string {
   return inferCities(text)[0] ?? text.trim();
 }
 
+/** Other English spellings seen on Saudi job boards. */
+const CITY_SPELLINGS: ReadonlyArray<[RegExp, (typeof CITIES)[number]]> = [
+  [/\b(?:al[\s-]?)?k(?:h|)ob(?:a|e)r\b|\b(?:al[\s-]?)?khubar\b/i, 'Khobar'],
+  [/\bjeddah?\b|\bjiddah\b/i, 'Jeddah'],
+  [/\bmecca\b|\bmakkah\b/i, 'Makkah'],
+  [/\bmedina\b|\bal[\s-]?madinah\b/i, 'Madinah'],
+  [/\bal[\s-]?jubail\b/i, 'Jubail'],
+  [/\bburaydah\b/i, 'Buraidah'],
+];
+
+/** Used when a posting names no city: the opportunity is somewhere in Saudi Arabia. */
+export const UNSPECIFIED_CITY = 'Saudi Arabia';
+
 function inferCities(text: string): string[] {
   const found: string[] = CITIES.filter((city) => new RegExp(`\\b${city}\\b`, 'i').test(text));
+  for (const [pattern, english] of CITY_SPELLINGS) {
+    if (pattern.test(text) && !found.includes(english)) found.push(english);
+  }
   for (const [arabic, english] of ARABIC_CITIES) {
     if (text.includes(arabic) && !found.includes(english)) found.push(english);
   }

@@ -32,6 +32,7 @@ const CITY_LABELS: Record<string, string> = {
   alula: 'العلا',
   neom: 'نيوم',
   qassim: 'القصيم',
+  'saudi arabia': 'المملكة العربية السعودية',
 };
 
 /** Arabic name for a known city; anything else is shown as stored. */

@@ -12,13 +12,18 @@ read once a day and new CO-OP and graduate-programme postings are published auto
 ```
 Vercel schedule (daily 06:00 Asia/Riyadh)
   └─ GET /api/cron/sources  (Authorization: Bearer CRON_SECRET)
-       for each LISTING_SOURCES page:
+       for each LISTING_SOURCES page (sites in parallel, pages of one site in turn):
+         t.me/<channel>? → t.me/s/<channel> → new posts with a link → AI once per post
+                           → publish coop/gdp posts naming the organisation (ADR 0009)
          robots.txt allows?  ── no ──▶ skip source, report reason
          fetch page once (TaleaBot UA, 20 s, 3 MB cap)
          CO-OP directory (≥ 3 organisation cards)?
            yes → per card: detail page (0.4 s apart) → organisation, logo bytes, city,
                  deadline | null, registrationClosed, official apply URL, introduction
                  → upsert by sourceKey (refresh; keep the admin's archive choice)
+           no, but ≥ 3 job links and the first job page has JobPosting data (ADR 0009)?
+             yes → known jobs skipped; new ones (≤ 60, 0.4 s apart) → JobPosting fields,
+                   employer apply link, logo → create; jobs gone from the board → closed
            no  → text with link addresses → AI → [{title, organisation, type, city, deadline, years, summary, url}]
          per posting: flagged? missing? invalid? closed?  ── any ──▶ skip + record
                       duplicate (dedupe key)              ──────▶ skip silently
@@ -60,3 +65,15 @@ Vercel schedule (daily 06:00 Asia/Riyadh)
   an open-ended entry and a closed one; `test/coop-directory.test.ts` checks parsing, the
   import, the logo route, that nothing exposed to students contains the directory's host,
   and that a second run updates rather than duplicates.
+
+### Job boards and Telegram channels (ADR 0009)
+
+`apps/api/test/social-sources.test.ts` with `test/fixtures/socialSources.ts`:
+
+- JobPosting pages import without the AI: Arabic and English city spellings map to the
+  canonical city, HTML is stripped from descriptions, and a past board expiry imports as closed.
+- A second run fetches no known job page again; a job that left the board is closed.
+- Channel posts without a link never reach the AI; each post is sent to the AI once.
+- A post that tries to instruct the AI, a post whose organisation is not in its text, and a
+  post whose apply link another source already added are recorded and not published.
+- Group and invite links are refused.

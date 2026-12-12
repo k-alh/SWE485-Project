@@ -72,7 +72,7 @@ The repository deploys as **one Vercel project with two services** (`vercel.json
    | `AI_BASE_URL` | `https://ai-gateway.seai-x.com/inference/v1` (optional, this is the default) |
    | `AI_MODEL` | `DeepSeek-V4.1-Flash` (optional, this is the default) |
    | `CRON_SECRET` | a random string of 16+ characters; protects the daily check |
-   | `LISTING_SOURCES` | `https://siham.sa/coop` (optional, this is the default; comma separated) |
+   | `LISTING_SOURCES` | optional; leave it unset to use the five default sources below (comma separated, up to 10) |
 
 4. Deploy. The api build applies the schema (`prisma db push`) and seeds demo data only
    when the database is empty, so redeploys never overwrite listings.
@@ -130,14 +130,30 @@ only place that enforces them.
 ## Daily source check
 
 Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
-`/api/cron/sources`. For each page in `LISTING_SOURCES` (default `https://siham.sa/coop`)
-the API checks `robots.txt` and fetches the page once.
+`/api/cron/sources`. The default sources are siham.sa/coop, careers-ksa.com/coop,
+careers-ksa.com/fresh-grads and the public Telegram channels t.me/SALTRAI and
+t.me/LeadersGDP (override with `LISTING_SOURCES`). Different sites are checked at the same
+time; pages on one site one after another. For each page the API checks `robots.txt` and
+fetches the page once.
 
 - **CO-OP directory pages** (organisation cards with a detail page each) are read field by
   field: organisation, logo (downloaded and served by Talea), city, deadline, registration
   state, the organisation's official application link and the introduction. Each entry is
   keyed by its detail page, so later runs refresh deadlines and open/closed state instead of
   adding duplicates, and an admin's archive choice is kept. No AI is needed for this.
+- **Job boards** whose job pages carry schema.org `JobPosting` data (careers-ksa.com) are
+  read from that data: title, organisation, logo, city, description and the employer's own
+  apply link. `/coop` pages import as CO-OP, `/fresh-grads` as graduate programmes. Known
+  jobs are not fetched again (at most 60 new job pages per source per run); a job that
+  leaves the board, or whose board expiry has passed, is marked closed. The board's expiry
+  is automatic, so it is not shown as a deadline. No AI is needed.
+- **Public Telegram channels** (`https://t.me/<channel>`) are read through Telegram's public
+  web preview (`t.me/s/<channel>`, latest 20 posts). Posts with an external link go to the
+  AI once each; programme posts naming the organisation are published with the post's
+  link as the apply link. Posts rarely state a city or a deadline, so those show as
+  *المملكة العربية السعودية* and *التسجيل مفتوح*. Groups, private chats and invite links
+  are refused. A posting whose apply link is already in Talea from another source is
+  skipped as a duplicate.
 - **Any other page** goes to the AI, which lists the CO-OP and graduate-programme postings;
   complete ones with an open deadline are published, the rest skipped.
 
