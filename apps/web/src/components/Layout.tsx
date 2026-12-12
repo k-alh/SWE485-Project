@@ -1,12 +1,36 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useAuth } from '../auth.js';
 import { BrandMark } from './BrandMark.js';
 import { DotWordmark } from './DotWordmark.js';
 import { ThemeToggle } from './ThemeToggle.js';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../lib/site.js';
 
+/**
+ * A link to another page starts at the top. Going back keeps the browser's own scroll
+ * position, a link to a section (#updates) goes to that section, and a change of
+ * filters on the same page (?status=…) leaves the page where it is.
+ */
+function useScrollToTopOnNavigate() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const previous = useRef(location);
+
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = location;
+    if (navigationType === 'POP' || location.hash) return;
+
+    const newPage = location.pathname !== before.pathname;
+    // A link to the page you are already on (the footer's «الفرص» on the home page).
+    const samePageAgain = !newPage && location.search === before.search && location.key !== before.key;
+    if (newPage || samePageAgain) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location, navigationType]);
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
+  useScrollToTopOnNavigate();
   const navigate = useNavigate();
 
   const handleLogout = async () => {

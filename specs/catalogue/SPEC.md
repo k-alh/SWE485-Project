@@ -21,7 +21,8 @@ front door: it must answer "what is open, what closes soon, and can I apply?" at
 
 | Rule | Detail | Requirement |
 | --- | --- | --- |
-| Motion is optional | The feature hub (under the listings on `/` and on `/about`) cycles through Talea's features and the footer draws «طليعة» in dots that move away from the pointer; both stop for visitors who ask for reduced motion, the hub works by keyboard, and phones get a grid instead of the orbit | FR-1 |
+| Motion is optional | The feature hub (in the home hero, under the headline, and on `/about`) cycles through Talea's features and the footer draws «طليعة» in dots that move away from the pointer; both stop for visitors who ask for reduced motion, the hub works by keyboard, and phones get a grid instead of the orbit | FR-1 |
+| New pages open at the top | Following a link to another page, or to the page already shown, scrolls to the top; the back button keeps the browser's scroll position, and links to a section (`/about#updates`) or a filter change on the same page scroll to their target instead | FR-1 |
 | Links into the catalogue | `/?type=coop|gdp`, `/?status=open|closing_soon|closed` and `/?assistant=open` open the catalogue filtered or with the assistant open; unknown values are ignored | FR-1, FR-12 |
 | The font is served by Talea | IBM Plex Sans Arabic is bundled with the web app; no request goes to Google Fonts | NFR |
 | About and contact are public | `/about` explains what Talea does and how listings are updated; the header and footer link to it, and «تواصل معنا» opens an email to `talea.coop.gdp@gmail.com` (`apps/web/src/lib/site.ts`) | FR-1 |

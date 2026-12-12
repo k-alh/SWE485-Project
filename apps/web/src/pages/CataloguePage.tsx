@@ -118,6 +118,8 @@ export function CataloguePage() {
           التقديم الرسمي لكل جهة، ودون الحاجة إلى حساب.
         </p>
 
+        <FeatureHub withHeading={false} />
+
         <div className="hero-search" role="search">
           <SearchIcon size={20} />
           <label className="visually-hidden" htmlFor="search">
@@ -251,10 +253,6 @@ export function CataloguePage() {
           ))}
         </div>
       )}
-
-      <div className="home-hub">
-        <FeatureHub />
-      </div>
 
       <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
     </>
