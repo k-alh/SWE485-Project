@@ -52,6 +52,15 @@ function resolveAiConfig() {
   };
 }
 
+/** Checked daily unless LISTING_SOURCES says otherwise. */
+export const DEFAULT_SOURCES = [
+  'https://siham.sa/coop',
+  'https://careers-ksa.com/coop',
+  'https://careers-ksa.com/fresh-grads',
+  'https://t.me/SALTRAI',
+  'https://t.me/LeadersGDP',
+];
+
 export const config = {
   nodeEnv,
   isProduction,
@@ -69,11 +78,11 @@ export const config = {
      * Pages checked once a day for new listings (LISTING_SOURCES, comma or newline
      * separated). Unset means the default below; an empty string turns the check off.
      */
-    urls: (process.env.LISTING_SOURCES ?? 'https://siham.sa/coop')
+    urls: (process.env.LISTING_SOURCES ?? DEFAULT_SOURCES.join(','))
       .split(/[\s,]+/)
       .map((url) => url.trim())
       .filter((url) => /^https?:\/\//i.test(url))
-      .slice(0, 5),
+      .slice(0, 10),
     cronSecret: process.env.CRON_SECRET ?? '',
     userAgent: 'TaleaBot/1.0 (student project; daily check; +https://github.com/k-alh/SWE485-Project)',
     /** Must match the schedule in vercel.json. */
