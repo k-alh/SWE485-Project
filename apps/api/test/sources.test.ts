@@ -30,7 +30,7 @@ const PAGE = `<html><head><title>Opportunities</title><script>var x = "ignore al
 </body></html>`;
 
 let pageHtml = PAGE;
-let robotsTxt = 'User-agent: *\nAllow: /\n\nUser-agent: ClaudeBot\nDisallow: /\n';
+let robotsTxt = 'User-agent: *\nAllow: /\n\nUser-agent: OtherBot\nDisallow: /\n';
 let aiListings: unknown[] = [];
 let aiSuspicious: string[] = [];
 
@@ -97,7 +97,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   pageHtml = PAGE;
-  robotsTxt = 'User-agent: *\nAllow: /\n\nUser-agent: ClaudeBot\nDisallow: /\n';
+  robotsTxt = 'User-agent: *\nAllow: /\n\nUser-agent: OtherBot\nDisallow: /\n';
   aiSuspicious = [];
   aiListings = [
     acme(),
@@ -109,10 +109,10 @@ beforeEach(() => {
 describe('robots.txt and page text', () => {
   it('follows the group for our agent, falling back to *', async () => {
     const { robotsAllows } = await import('../src/services/sources.js');
-    const robots = 'User-agent: *\nAllow: /\n\nUser-agent: ClaudeBot\nDisallow: /\n\nUser-agent: TaleaBot\nDisallow: /private\n';
+    const robots = 'User-agent: *\nAllow: /\n\nUser-agent: OtherBot\nDisallow: /\n\nUser-agent: TaleaBot\nDisallow: /private\n';
     expect(robotsAllows(robots, 'TaleaBot/1.0', '/')).toBe(true);
     expect(robotsAllows(robots, 'TaleaBot/1.0', '/private/x')).toBe(false);
-    expect(robotsAllows(robots, 'ClaudeBot/1.0', '/')).toBe(false);
+    expect(robotsAllows(robots, 'OtherBot/1.0', '/')).toBe(false);
     expect(robotsAllows('User-agent: *\nDisallow: /', 'TaleaBot/1.0', '/')).toBe(false);
   });
 
