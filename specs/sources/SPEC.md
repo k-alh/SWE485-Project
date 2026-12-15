@@ -1,6 +1,6 @@
 # SPEC — Daily source check
 
-**Requirements:** FR-11 · **Screens:** `/admin` (المصادر التلقائية) · **ADR:** 0005
+**Requirements:** FR-11 · **Screens:** `/admin` (المصادر التلقائية) · **ADR:** 0005, 0011
 
 ## Purpose
 
@@ -12,9 +12,13 @@ read once a day and new CO-OP and graduate-programme postings are published auto
 ```
 Vercel schedule (daily 06:00 Asia/Riyadh)
   └─ GET /api/cron/sources  (Authorization: Bearer CRON_SECRET)
-       for each LISTING_SOURCES page (sites in parallel, pages of one site in turn):
-         t.me/<channel>? → t.me/s/<channel> → new posts with a link → AI once per post
-                           → publish coop/gdp posts naming the organisation (ADR 0009)
+       first: delete every listing of a retired source (t.me, careers-ksa.com; ADR 0011)
+       for each LISTING_SOURCES page that is not retired (sites in parallel, pages of one site in turn):
+         3atabah.com/coop|gdp? → /data/<list>.js → JSON array → Open entries published,
+                           closed or missing ones marked closed (ADR 0011)
+         ftn.sa?          → api.ftn.sa list (all pages) → categories 1 and 2 only
+                           → known: refresh deadline; new (≤ 80): GetOpportunity/{id} → publish
+                           → gone from the list → closed (ADR 0011)
          robots.txt allows?  ── no ──▶ skip source, report reason
          fetch page once (TaleaBot UA, 20 s, 3 MB cap)
          CO-OP directory (≥ 3 organisation cards)?
@@ -66,14 +70,23 @@ Vercel schedule (daily 06:00 Asia/Riyadh)
   import, the logo route, that nothing exposed to students contains the directory's host,
   and that a second run updates rather than duplicates.
 
-### Job boards and Telegram channels (ADR 0009)
+### Job boards and retired sources (ADR 0009, 0011)
 
 `apps/api/test/social-sources.test.ts` with `test/fixtures/socialSources.ts`:
 
 - JobPosting pages import without the AI: Arabic and English city spellings map to the
   canonical city, HTML is stripped from descriptions, and a past board expiry imports as closed.
 - A second run fetches no known job page again; a job that left the board is closed.
-- Channel posts without a link never reach the AI; each post is sent to the AI once.
-- A post that tries to instruct the AI, a post whose organisation is not in its text, and a
-  post whose apply link another source already added are recorded and not published.
-- Group and invite links are refused.
+- A retired source (a Telegram channel, careers-ksa.com) is never fetched, even when
+  configured; its listings are deleted, and a copy archived in favour of one is published again.
+
+### 3atabah.com and ftn.sa (ADR 0011)
+
+`apps/api/test/feeds.test.ts` with `test/fixtures/feeds.ts`:
+
+- Closing dates are read in English, Arabic and numeric forms; a data file is read as JSON
+  without running it; the organisation is found in an ftn title.
+- 3atabah: only Open entries not past their closing date are published, with the Arabic
+  name, logo and a clean apply link; a later run closes entries that left the file.
+- ftn: only co-op and graduate-programme entries are read, each in full once; known ones are
+  not read again, and ones that left the list are closed.

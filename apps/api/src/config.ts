@@ -55,9 +55,16 @@ function resolveAiConfig() {
 /** Checked daily unless LISTING_SOURCES says otherwise. */
 export const DEFAULT_SOURCES = [
   'https://siham.sa/coop',
-  'https://careers-ksa.com/coop',
-  'https://careers-ksa.com/fresh-grads',
+  'https://3atabah.com/coop',
+  'https://3atabah.com/gdp',
+  'https://ftn.sa/opportunities',
 ];
+
+/**
+ * Sources Talea no longer reads. Their listings are deleted at the start of every daily
+ * check, and they are skipped even if LISTING_SOURCES still names them.
+ */
+export const RETIRED_SOURCE_HOSTS = ['t.me', 'careers-ksa.com'];
 
 export const config = {
   nodeEnv,

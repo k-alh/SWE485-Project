@@ -167,7 +167,12 @@ export function ListingPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {closed ? 'صفحة التقديم الرسمية' : 'التقديم الرسمي'} <span aria-hidden="true">↖</span>
+                  {listing.applyUrl.startsWith('mailto:')
+                    ? 'التقديم عبر البريد الإلكتروني'
+                    : closed
+                      ? 'صفحة التقديم الرسمية'
+                      : 'التقديم الرسمي'}{' '}
+                  <span aria-hidden="true">↖</span>
                 </a>
               ) : (
                 <p>لا يوجد رابط تقديم لهذه الفرصة بعد.</p>

@@ -190,6 +190,11 @@ export function canonicalCity(text: string): string {
   return inferCities(text)[0] ?? text.trim();
 }
 
+/** The first Saudi city named in the text, or null when it names none. */
+export function knownCity(text: string): string | null {
+  return inferCities(text)[0] ?? null;
+}
+
 /** Other English spellings seen on Saudi job boards. */
 const CITY_SPELLINGS: ReadonlyArray<[RegExp, (typeof CITIES)[number]]> = [
   [/\b(?:al[\s-]?)?k(?:h|)ob(?:a|e)r\b|\b(?:al[\s-]?)?khubar\b/i, 'Khobar'],

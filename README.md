@@ -130,8 +130,8 @@ only place that enforces them.
 ## Daily source check
 
 Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
-`/api/cron/sources`. The default sources are siham.sa/coop, careers-ksa.com/coop,
-careers-ksa.com/fresh-grads (override with `LISTING_SOURCES`). Different sites are checked at the same
+`/api/cron/sources`. The default sources are siham.sa/coop, 3atabah.com/coop,
+3atabah.com/gdp and ftn.sa/opportunities (override with `LISTING_SOURCES`). Different sites are checked at the same
 time; pages on one site one after another. For each page the API checks `robots.txt` and
 fetches the page once.
 
@@ -140,26 +140,31 @@ fetches the page once.
   state, the organisation's official application link and the introduction. Each entry is
   keyed by its detail page, so later runs refresh deadlines and open/closed state instead of
   adding duplicates, and an admin's archive choice is kept. No AI is needed for this.
-- **Job boards** whose job pages carry schema.org `JobPosting` data (careers-ksa.com) are
+- **3atabah.com** serves each list as a data file (`/data/coop.js`, `/data/gdp.js`, one JSON
+  array). Entries marked Open are published: the Arabic name of the organisation, the city,
+  the description and majors, the logo, the apply link (an email address becomes a
+  `mailto:` link) and a closing date when the entry states one. Entries that close or leave
+  the file are marked closed. No AI is needed.
+- **ftn.sa** loads its listings from its API (`api.ftn.sa`). Only its co-op («تدريب / تدريب
+  تعاوني», category 2) and graduate-programme («برامج حديثي تخرّج», category 1) entries are
+  read; jobs, events and the rest are not. Each new one is read in full once (at most 80 a
+  run, so a first import fills over a few days); the organisation comes from the title
+  ("… at Parsons (Riyadh)", «… في المؤسسة العامة …»), or from the apply link's site.
+- **Job boards** whose job pages carry schema.org `JobPosting` data are
   read from that data: title, organisation, logo, city, description and the employer's own
   apply link. `/coop` pages import as CO-OP, `/fresh-grads` as graduate programmes. Known
   jobs are not fetched again (at most 60 new job pages per source per run); a job that
   leaves the board, or whose board expiry has passed, is marked closed. The board's expiry
   is automatic, so it is not shown as a deadline. No AI is needed.
-- **Public Telegram channels** (`https://t.me/<channel>`, none by default; add one to
-  `LISTING_SOURCES` to read it) are read through Telegram's public
-  web preview (`t.me/s/<channel>`, latest 20 posts). Posts with an external link go to the
-  AI once each; programme posts naming the organisation are published with the post's
-  link as the apply link. Posts rarely state a city or a deadline, so those show as
-  *المملكة العربية السعودية* and *التسجيل مفتوح*. Groups, private chats and invite links
-  are refused. A posting whose apply link is already in Talea from another source is
-  skipped as a duplicate.
+- **Retired sources** (`RETIRED_SOURCE_HOSTS` in `config.ts`: Telegram channels and
+  careers-ksa.com) are never read, even if `LISTING_SOURCES` names them, and every listing
+  they added is deleted at the start of each run.
 - **Any other page** goes to the AI, which lists the CO-OP and graduate-programme postings;
   complete ones with an open deadline are published, the rest skipped.
 
 Listings with no stated deadline show as *التسجيل مفتوح*; closed ones show as
 *انتهى التسجيل* under the closed filter. Admins can run the check on demand with
-**فحص الآن**. Pages that need JavaScript or a login (such as ftn.sa) cannot be read.
+**فحص الآن**. Other pages that need JavaScript or a login cannot be read.
 
 ## Logos and duplicates (admin)
 

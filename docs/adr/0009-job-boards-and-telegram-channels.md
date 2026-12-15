@@ -1,8 +1,9 @@
 # ADR 0009 — Read job boards from JobPosting data and public Telegram channels
 
 - **Status:** Accepted — extends ADRs 0005 and 0006. Update 2026-12-16: the two Telegram
-  channels were removed from the default sources at the owner's request; the channel
-  reader stays for any channel added to `LISTING_SOURCES`.
+  channels were removed from the default sources at the owner's request. Superseded in part
+  by ADR 0011: Telegram and careers-ksa.com are retired, their listings deleted, and the
+  Telegram reader removed. The JobPosting reader stays for any board that uses it.
 - **Date:** 2026-12-12
 - **Requirements:** FR-11
 

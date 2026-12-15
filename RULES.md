@@ -22,7 +22,8 @@ Not built, not planned, not "nice to have later" in this course:
 - student or visitor accounts, saved lists, or an application tracker (ADR 0007)
 - scraping beyond the configured daily sources: public pages only, once a day, honouring
   `robots.txt` (ADR 0005, 0006)
-- logging in to, or calling private APIs of, any source site
+- logging in to any source site. Reading a site's public, unauthenticated data feed or API
+  is allowed for the configured sources (owner's decision, ADR 0011)
 - applying to opportunities from inside Talea
 - storing CVs or documents: a CV uploaded for a review is read once in memory and never
   saved (ADR 0008)

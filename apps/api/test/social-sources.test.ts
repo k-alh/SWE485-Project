@@ -1,26 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import {
-  BOARD_JOBS,
-  BOARD_PAGES,
-  TELEGRAM_PAGE,
-  boardListPage,
-  telegramAnswer,
-} from './fixtures/socialSources.js';
+import { BOARD_JOBS, BOARD_PAGES, boardListPage } from './fixtures/socialSources.js';
 
-/** Job boards with JobPosting data and public Telegram channels, with fetch stubbed. */
+/** Job boards with JobPosting data, and retired sources, with fetch stubbed. */
 
 const BOARD = 'https://board.example/coop';
+// Retired: never fetched, and their listings are removed.
 const CHANNEL = 'https://t.me/TestCoop';
+const RETIRED_BOARD = 'https://careers-ksa.com/coop';
 
 process.env.AI_PROVIDER = 'openai-compatible';
 process.env.AI_API_KEY = 'test-key';
 process.env.AI_BASE_URL = 'https://gateway.example/v1';
-process.env.LISTING_SOURCES = `${BOARD},${CHANNEL}`;
+process.env.LISTING_SOURCES = `${BOARD},${CHANNEL},${RETIRED_BOARD}`;
 process.env.CRON_SECRET = 'social-secret-1234567890abcdef';
 
 let boardJobs: readonly string[] = BOARD_JOBS;
 const aiRequests: string[][] = [];
 const detailFetches: string[] = [];
+const retiredFetches: string[] = [];
 
 const realFetch = globalThis.fetch;
 const fetchStub = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -35,20 +32,13 @@ const fetchStub = vi.fn(async (input: string | URL | Request, init?: RequestInit
     const page = BOARD_PAGES[url.pathname];
     return page ? new Response(page, { status: 200 }) : new Response('not found', { status: 404 });
   }
-  if (url.host === 't.me') {
-    if (url.pathname === '/s/TestCoop') return new Response(TELEGRAM_PAGE, { status: 200 });
-    if (url.pathname === '/s/somegroup') return new Response('<html><body>Join group</body></html>', { status: 200 });
+  if (url.host === 't.me' || url.host.endsWith('careers-ksa.com')) {
+    retiredFetches.push(url.toString());
     return new Response('not found', { status: 404 });
   }
   if (url.host === 'gateway.example') {
-    const body = JSON.parse(String(init?.body ?? '{}')) as { messages: Array<{ role: string; content: string }> };
-    const posts = JSON.parse(body.messages.find((message) => message.role === 'user')!.content) as Array<{ id: string }>;
-    const ids = posts.map((post) => post.id);
-    aiRequests.push(ids);
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(telegramAnswer(ids)) } }] }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    });
+    aiRequests.push([String(init?.body ?? '')]);
+    return new Response('{}', { status: 500 });
   }
   return realFetch(input, init);
 });
@@ -93,25 +83,6 @@ describe('parsers', () => {
     expect(parseJobPosting('<html><body>no data</body></html>', BOARD)).toBeNull();
     expect(typeFromSourceUrl('https://careers-ksa.com/coop')).toBe('coop');
     expect(typeFromSourceUrl('https://careers-ksa.com/fresh-grads')).toBe('gdp');
-  });
-
-  it('reads public channel posts and only accepts public channel links', async () => {
-    const { parseTelegramPage, telegramPreviewUrl } = await import('../src/services/telegram.js');
-    expect(telegramPreviewUrl('https://t.me/SALTRAI')).toBe('https://t.me/s/SALTRAI');
-    expect(telegramPreviewUrl('https://t.me/s/LeadersGDP')).toBe('https://t.me/s/LeadersGDP');
-    expect(telegramPreviewUrl('https://t.me/+AbCdEf123')).toBeNull();
-    expect(telegramPreviewUrl('https://t.me/joinchat/abc')).toBeNull();
-    expect(telegramPreviewUrl('https://example.com/SALTRAI')).toBeNull();
-
-    const posts = parseTelegramPage(TELEGRAM_PAGE);
-    expect(posts).toHaveLength(6);
-    expect(posts[0]).toMatchObject({
-      id: 'TestCoop/1',
-      url: 'https://t.me/TestCoop/1',
-      links: ['https://eyglobal.yello.example/jobs/HmdiCw?job_board_id=c1riT'],
-    });
-    expect(posts[0]!.text).toContain('Cooperative Training | EY\n- Riyadh');
-    expect(posts[1]!.links).toEqual([]);
   });
 
   it('matches the same apply link across sources, ignoring tracking', async () => {
@@ -164,50 +135,43 @@ describe('job board import', () => {
   });
 });
 
-describe('Telegram channel import', () => {
-  it('publishes programme posts with an apply link and skips the rest', async () => {
-    const summary = await runSource(CHANNEL, adminId);
-    expect(summary).toMatchObject({ ok: true, error: null, found: 6, published: 1 });
-    // The greeting has no link, so it never reaches the AI.
-    expect(aiRequests).toEqual([['TestCoop/1', 'TestCoop/3', 'TestCoop/4', 'TestCoop/5', 'TestCoop/6']]);
+describe('retired sources (Telegram channels, careers-ksa.com)', () => {
+  it('does not read a retired source, even when it is configured', async () => {
+    expect(await runSource(CHANNEL, adminId)).toMatchObject({ ok: false, error: 'This source is retired and no longer read' });
+    expect(await runSource(RETIRED_BOARD, adminId)).toMatchObject({ ok: false });
+    expect(retiredFetches).toEqual([]);
+  });
 
-    const ey = await prisma.listing.findUnique({ where: { sourceKey: 't.me/TestCoop/1' } });
-    expect(ey).toMatchObject({
-      organisation: 'EY',
-      type: 'coop',
-      city: 'Riyadh',
-      deadline: null,
-      applyUrl: 'https://eyglobal.yello.example/jobs/HmdiCw?job_board_id=c1riT',
+  it('removes their listings, and publishes again a copy that was archived in favour of one', async () => {
+    const base = { type: 'coop', city: 'Riyadh', description: 'Cooperative training placement for students.', isActive: true };
+    const fromChannel = await prisma.listing.create({
+      data: { ...base, title: 'EY co-op', organisation: 'EY', dedupeKey: 'retired-1', sourceKey: 't.me/TestCoop/1', sourceUrl: 'https://t.me/TestCoop/1' },
+    });
+    await prisma.listing.create({
+      data: {
+        ...base,
+        title: 'Bupa co-op',
+        organisation: 'Bupa',
+        dedupeKey: 'retired-2',
+        sourceKey: 'careers-ksa.com/jobs/bupa',
+        sourceUrl: 'https://careers-ksa.com/jobs/bupa',
+      },
+    });
+    const copy = await prisma.listing.create({
+      data: { ...base, title: 'EY co-op (other source)', organisation: 'EY', dedupeKey: 'retired-3', isActive: false, duplicateOf: fromChannel.id },
     });
 
-    const drafts = await prisma.aiExtractionDraft.findMany({ where: { provider: 'source:t.me/TestCoop' } });
-    const reasonsFor = (post: number) =>
-      (JSON.parse(drafts.find((draft) => draft.rawText === `https://t.me/TestCoop/${post}`)!.extractedJson) as {
-        reasons: string[];
-      }).reasons;
-    expect(reasonsFor(4)).toContain('flagged'); // tried to instruct the AI
-    expect(reasonsFor(5)).toEqual(['duplicate']); // already in from the job board
-    expect(reasonsFor(6)).toContain('missing'); // organisation not as written in the post
-    expect(await prisma.listing.findFirst({ where: { organisation: 'Rogue Co' } })).toBeNull();
+    const { removeRetiredListings } = await import('../src/services/sources.js');
+    expect(await removeRetiredListings()).toBe(2);
+    expect(await prisma.listing.count({ where: { OR: [{ sourceKey: { startsWith: 't.me/' } }, { sourceKey: { startsWith: 'careers-ksa.com/' } }] } })).toBe(0);
+    expect(await prisma.listing.findUnique({ where: { id: copy.id } })).toMatchObject({ isActive: true, duplicateOf: null });
   });
 
-  it('never sends the same post to the AI twice', async () => {
-    const summary = await runSource(CHANNEL, adminId);
-    expect(summary).toMatchObject({ ok: true, published: 0 });
-    expect(aiRequests).toHaveLength(1);
-  });
-
-  it('refuses a group or private chat that has no public preview', async () => {
-    const group = await runSource('https://t.me/somegroup', adminId);
-    expect(group).toMatchObject({ ok: false, error: 'Not a public channel (Telegram shows no posts for it)' });
-    const invite = await runSource('https://t.me/+AbCdEf123', adminId);
-    expect(invite.ok).toBe(false);
-  });
-
-  it('runs every source from the daily check', async () => {
+  it('runs every source but the retired ones from the daily check', async () => {
     const { runAllSources } = await import('../src/services/sources.js');
     const result = await runAllSources();
-    expect(result.results.map((item) => item.source)).toEqual([BOARD, CHANNEL]);
+    expect(result.results.map((item) => item.source)).toEqual([BOARD]);
     expect(result.results.every((item) => item.ok)).toBe(true);
+    expect(retiredFetches).toEqual([]);
   });
 });
