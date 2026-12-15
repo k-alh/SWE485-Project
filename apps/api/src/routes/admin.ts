@@ -132,6 +132,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       if (mergeInto === id) throw badRequest('A listing cannot be a copy of itself.');
       const kept = await prisma.listing.findUnique({ where: { id: mergeInto } });
       if (!kept) throw notFound('The listing to keep does not exist.');
+      // Logo bytes are left out of ordinary reads, so ask for the copy's explicitly.
+      const copyLogo = await prisma.listing.findUnique({ where: { id }, select: { logoData: true } });
       const [copy] = await prisma.$transaction([
         // The copy gives up its duplicate-blocking key, which the kept listing may now need.
         prisma.listing.update({
@@ -141,7 +143,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         prisma.listing.update({
           where: { id: kept.id },
           data: {
-            ...(!kept.logoType && existing.logoData && existing.logoType ? { logoData: existing.logoData, logoType: existing.logoType } : {}),
+            ...(!kept.logoType && copyLogo?.logoData && existing.logoType ? { logoData: copyLogo.logoData, logoType: existing.logoType } : {}),
             ...(!kept.applyUrl && existing.applyUrl ? { applyUrl: existing.applyUrl } : {}),
             ...(!kept.deadline && existing.deadline && !kept.registrationClosed
               ? { deadline: existing.deadline, dedupeKey: buildDedupeKey(kept.organisation, kept.title, existing.deadline) }
@@ -170,7 +172,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     if (logo) {
       const bytes = decodeLogo(logo, LOGO_MAX_BYTES);
       if (!bytes) throw badRequest('The logo must be a PNG, JPEG or WebP image of at most 300 KB.');
-      logoData = { logoData: bytes, logoType: logo.type };
+      logoData = { logoData: new Uint8Array(bytes), logoType: logo.type };
     }
 
     const title = fields.title ?? existing.title;
