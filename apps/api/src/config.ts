@@ -57,8 +57,6 @@ export const DEFAULT_SOURCES = [
   'https://siham.sa/coop',
   'https://careers-ksa.com/coop',
   'https://careers-ksa.com/fresh-grads',
-  'https://t.me/SALTRAI',
-  'https://t.me/LeadersGDP',
 ];
 
 export const config = {

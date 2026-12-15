@@ -63,6 +63,10 @@ model Listing {
   sourceUrl        String?
   /// Stable id of the listing at its source, so daily runs update instead of duplicating.
   sourceKey        String?  @unique
+  /// Set when the admin archived this listing as a copy of another (the one kept).
+  duplicateOf      String?
+  /// Listings the admin marked as a different opportunity, so they are not suggested again.
+  notDuplicateOf   String[] @default([])
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

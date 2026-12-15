@@ -131,8 +131,7 @@ only place that enforces them.
 
 Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
 `/api/cron/sources`. The default sources are siham.sa/coop, careers-ksa.com/coop,
-careers-ksa.com/fresh-grads and the public Telegram channels t.me/SALTRAI and
-t.me/LeadersGDP (override with `LISTING_SOURCES`). Different sites are checked at the same
+careers-ksa.com/fresh-grads (override with `LISTING_SOURCES`). Different sites are checked at the same
 time; pages on one site one after another. For each page the API checks `robots.txt` and
 fetches the page once.
 
@@ -147,7 +146,8 @@ fetches the page once.
   jobs are not fetched again (at most 60 new job pages per source per run); a job that
   leaves the board, or whose board expiry has passed, is marked closed. The board's expiry
   is automatic, so it is not shown as a deadline. No AI is needed.
-- **Public Telegram channels** (`https://t.me/<channel>`) are read through Telegram's public
+- **Public Telegram channels** (`https://t.me/<channel>`, none by default; add one to
+  `LISTING_SOURCES` to read it) are read through Telegram's public
   web preview (`t.me/s/<channel>`, latest 20 posts). Posts with an external link go to the
   AI once each; programme posts naming the organisation are published with the post's
   link as the apply link. Posts rarely state a city or a deadline, so those show as
@@ -160,3 +160,17 @@ fetches the page once.
 Listings with no stated deadline show as *التسجيل مفتوح*; closed ones show as
 *انتهى التسجيل* under the closed filter. Admins can run the check on demand with
 **فحص الآن**. Pages that need JavaScript or a login (such as ftn.sa) cannot be read.
+
+## Logos and duplicates (admin)
+
+On *Manage listings* each row shows the organisation's logo (or its initial) and where the
+listing came from. *Edit* opens a logo control: an uploaded image is shrunk to 256 px in the
+browser and stored as WebP or PNG (300 KB at most; SVG is refused). A removed logo stays
+removed: the daily check does not fetch the source's logo again.
+
+The same opportunity often reaches Talea from two sources under different wording. Above the
+table, *فرص مكررة محتملة* lists likely pairs (same type, and the same apply link, or the same
+organisation with a similar title or the same deadline; `packages/shared/src/duplicates.ts`).
+The admin keeps one: the other is archived as its copy and passes on a logo, apply link or
+deadline the kept one lacks. Or the admin marks the pair as different and it is not suggested
+again. An archived copy can be restored from the table. See ADR 0010.

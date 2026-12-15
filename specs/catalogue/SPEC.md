@@ -59,6 +59,21 @@ front door: it must answer "what is open, what closes soon, and can I apply?" at
 - The deadline in the response is `YYYY-MM-DD`, so a client in any timezone shows the same day.
 - A Year 4 student sees "You can apply" on a Years 4–5 listing and "Not your year" on a Year 5-only listing.
 
+## Admin: logos and duplicates (FR-14, FR-15, ADR 0010)
+
+- An admin's `GET /api/listings?includeArchived=true` adds `admin`: the source host (null
+  for a listing added by hand), `duplicateOf` and `notDuplicateOf`. Nobody else gets it.
+- `PATCH /api/admin/listings/:id` also takes `logo` (`{type, data}` base64, or null to remove),
+  `mergeInto` (archive this listing as a copy of that one) or `notDuplicateOf` (that listing
+  is a different opportunity). A duplicate decision is sent on its own.
+- A logo whose bytes are not the PNG, JPEG or WebP it claims, or an SVG, answers 400.
+- A removed logo answers 404 at `/api/listings/:id/logo` and keeps the marker `removed`.
+- Keeping one of a pair archives the other with `duplicateOf`, and the kept listing gains the
+  copy's logo, apply link or deadline where it had none. Restoring the copy clears
+  `duplicateOf`.
+- Pairs are suggested only between published listings of the same type; a co-op and a
+  graduate programme on one careers page are never paired.
+
 ## Out of scope
 
 Saved searches, pagination beyond the current list response, recommendations, notifications,

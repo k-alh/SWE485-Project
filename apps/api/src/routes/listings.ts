@@ -4,7 +4,7 @@ import { listingQuerySchema, listingStatus } from '@talea/shared';
 import { getCurrentUser } from '../auth.js';
 import { prisma } from '../db.js';
 import { notFound } from '../errors.js';
-import { toListingDto } from '../services/listings.js';
+import { toAdminListingDto, toListingDto } from '../services/listings.js';
 
 const ARABIC_CITY_NAMES: Record<string, string> = {
   الرياض: 'Riyadh',
@@ -51,7 +51,7 @@ export async function listingRoutes(app: FastifyInstance): Promise<void> {
 
     const rows = await prisma.listing.findMany({ where });
 
-    let items = rows.map(toListingDto);
+    let items = rows.map(includeArchived ? toAdminListingDto : toListingDto);
     if (query.deadlineStatus) {
       items = items.filter((item) => listingStatus(item) === query.deadlineStatus);
     }
