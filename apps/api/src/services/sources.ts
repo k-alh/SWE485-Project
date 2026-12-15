@@ -460,18 +460,11 @@ export function isRetiredSource(url: string): boolean {
 }
 
 /**
- * Deletes every listing a retired source added. A listing that had been archived as a
- * copy of one of them is published again, since the one kept over it is gone.
+ * Deletes listings. A listing that had been archived as a copy of one of them is published
+ * again, since the one kept over it is gone.
  */
-export async function removeRetiredListings(): Promise<number> {
-  const matches = RETIRED_SOURCE_HOSTS.flatMap((host) => [
-    { sourceKey: { startsWith: `${host}/` } },
-    { sourceKey: { startsWith: `www.${host}/` } },
-    { sourceUrl: { startsWith: `https://${host}/` } },
-    { sourceUrl: { startsWith: `https://www.${host}/` } },
-    { sourceUrl: { startsWith: `http://${host}/` } },
-  ]);
-  const doomed = await prisma.listing.findMany({ where: { OR: matches }, select: { id: true } });
+async function deleteListings(where: Prisma.ListingWhereInput): Promise<number> {
+  const doomed = await prisma.listing.findMany({ where, select: { id: true } });
   if (doomed.length === 0) return 0;
   const ids = doomed.map((row) => row.id);
   await prisma.$transaction([
@@ -483,6 +476,45 @@ export async function removeRetiredListings(): Promise<number> {
     prisma.listing.deleteMany({ where: { id: { in: ids } } }),
   ]);
   return ids.length;
+}
+
+/** Deletes every listing a retired source added. */
+export async function removeRetiredListings(): Promise<number> {
+  return deleteListings({
+    OR: RETIRED_SOURCE_HOSTS.flatMap((host) => [
+      { sourceKey: { startsWith: `${host}/` } },
+      { sourceKey: { startsWith: `www.${host}/` } },
+      { sourceUrl: { startsWith: `https://${host}/` } },
+      { sourceUrl: { startsWith: `https://www.${host}/` } },
+      { sourceUrl: { startsWith: `http://${host}/` } },
+    ]),
+  });
+}
+
+// ---------------------------------------------------------------- excluded programmes
+
+/** Words of programmes Talea does not list: Tamheer (تمهير) is on-the-job training, not co-op. */
+export const EXCLUDED_WORDS = ['tamheer', 'تمهير'];
+
+/** True when any of the texts names an excluded programme. */
+export function mentionsExcluded(...texts: Array<string | null | undefined>): boolean {
+  const text = texts.filter(Boolean).join('\n').toLowerCase();
+  return EXCLUDED_WORDS.some((word) => text.includes(word));
+}
+
+/**
+ * Deletes every imported listing that names an excluded programme. A listing the admin
+ * added by hand (no source page) is the admin's own choice and stays.
+ */
+export async function removeExcludedListings(): Promise<number> {
+  return deleteListings({
+    sourceUrl: { not: null },
+    OR: EXCLUDED_WORDS.flatMap((word) => [
+      { title: { contains: word, mode: 'insensitive' as const } },
+      { organisation: { contains: word, mode: 'insensitive' as const } },
+      { description: { contains: word, mode: 'insensitive' as const } },
+    ]),
+  });
 }
 
 // ---------------------------------------------------------------- data feeds (3atabah.com, ftn.sa)
@@ -530,6 +562,7 @@ async function saveFeedListing(
   summary: SourceRunSummaryDto,
   logoBudget: { left: number },
 ): Promise<void> {
+  if (mentionsExcluded(item.title, item.organisation, item.description)) return;
   const deadline = deadlineToDate(item.deadline);
   const fields = {
     title: item.title,
@@ -618,7 +651,9 @@ async function importAtabah(pageUrl: string, adminId: string | null, summary: So
 
   const today = new Date().toISOString().slice(0, 10);
   const provider = `${SOURCE_PROVIDER_PREFIX}3atabah.com`;
-  const items = entries.map((entry) => atabahToListing(entry, feed.type, pageUrl, today)).filter((item): item is FeedListing => item !== null);
+  const items = entries
+    .map((entry) => atabahToListing(entry, feed.type, pageUrl, today))
+    .filter((item): item is FeedListing => item !== null && !mentionsExcluded(item.title, item.organisation, item.description));
   summary.found = items.filter((item) => item.open).length;
   const logoBudget = { left: MAX_FEED_LOGOS_PER_RUN };
   for (const item of items) await saveFeedListing(item, adminId, provider, summary, logoBudget);
@@ -648,7 +683,7 @@ async function importFtn(adminId: string | null, summary: SourceRunSummaryDto): 
     pages = result.data?.pagesCount ?? 1;
     listed.push(...(result.data?.items ?? []));
   }
-  const wanted = listed.filter((item) => ftnType(item) !== null);
+  const wanted = listed.filter((item) => ftnType(item) !== null && !mentionsExcluded(item.title));
   summary.found = wanted.length;
   const keys = wanted.map((item) => `ftn.sa/${item.id}`);
   const known = new Set(
@@ -953,8 +988,10 @@ export async function runSource(pageUrl: string, adminId: string | null): Promis
 }
 
 export async function runAllSources(): Promise<{ ran: boolean; reason: string | null; results: SourceRunSummaryDto[] }> {
-  // Listings of sources Talea no longer reads go first, whatever the configuration says.
+  // Listings of sources Talea no longer reads go first, whatever the configuration says,
+  // and so does anything naming an excluded programme.
   await removeRetiredListings();
+  await removeExcludedListings();
   const urls = config.sources.urls.filter((url) => !isRetiredSource(url));
   if (urls.length === 0) return { ran: false, reason: 'No sources configured', results: [] };
 
@@ -972,6 +1009,8 @@ export async function runAllSources(): Promise<{ ran: boolean; reason: string | 
       for (const url of urls) done.set(url, await runSource(url, adminId));
     }),
   );
+  // Readers that go through the AI or a page's own data can still bring one in.
+  await removeExcludedListings();
   return { ran: true, reason: null, results: urls.map((url) => done.get(url)!) };
 }
 

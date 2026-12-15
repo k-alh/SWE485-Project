@@ -8,8 +8,7 @@ import { ListingLogo } from './ListingLogo.js';
 
 const REASON_LABELS: Record<DuplicateReason, string> = {
   same_link: 'رابط التقديم نفسه',
-  similar_title: 'الجهة نفسها وعنوان متشابه',
-  same_deadline: 'الموعد النهائي نفسه',
+  same_organisation: 'اسم الجهة متشابه',
 };
 
 function linkHost(url: string | null): string | null {

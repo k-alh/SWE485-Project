@@ -126,7 +126,7 @@ and a removed logo is not brought back by the daily check.
 ### FR-15 — Duplicates across sources
 
 When the same opportunity is published from two sources, *Manage listings* suggests the pair
-with its reasons. The admin keeps one, and the other is archived as its copy and passes on
+with its reason: the apply links match, or the organisation names resemble each other. The admin keeps one, and the other is archived as its copy and passes on
 what the kept one lacks; or the admin marks the pair as different, and it is not suggested
 again. Nothing is merged without the admin.
 

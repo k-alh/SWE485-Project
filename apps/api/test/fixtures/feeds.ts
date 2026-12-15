@@ -57,6 +57,16 @@ export const ATABAH_COOP: AtabahFixture[] = [
     Logo: 'https://logos.example/late.png',
     Status: 'Open',
   },
+  {
+    Company: 'Moyassar | ميسر',
+    'Registration opens': '',
+    Link: 'https://forms.example/moyassar',
+    City: '',
+    Majors: '',
+    Notes: 'يسرّ شركة ميسر الإعلان عن فتح باب التقديم على برنامج التدريب التعاوني وبرنامج تمهير.',
+    Logo: '',
+    Status: 'Open',
+  },
   // Closed entries that fill the file out, as the real one does.
   ...Array.from({ length: 8 }, (_, index) => ({
     Company: `Filler ${index} | جهة ${index}`,
@@ -133,6 +143,15 @@ export const FTN_ITEMS: FtnFixture[] = [
     city: '2',
     description: '<p>A co-op programme whose deadline passed long ago.</p>',
     externalLink: 'https://oldfirm.example/coop',
+  },
+  {
+    id: 10566,
+    title: 'HR Specialist – Tamheer Training Program | DARCO',
+    category: '2',
+    deadline: null,
+    city: '1',
+    description: '<p>Tamheer on-the-job training at DARCO.</p>',
+    externalLink: 'https://darco.example/tamheer',
   },
   {
     id: 10580,

@@ -13,6 +13,7 @@ read once a day and new CO-OP and graduate-programme postings are published auto
 Vercel schedule (daily 06:00 Asia/Riyadh)
   └─ GET /api/cron/sources  (Authorization: Bearer CRON_SECRET)
        first: delete every listing of a retired source (t.me, careers-ksa.com; ADR 0011)
+              and every imported listing that mentions Tamheer / تمهير (again after the run)
        for each LISTING_SOURCES page that is not retired (sites in parallel, pages of one site in turn):
          3atabah.com/coop|gdp? → /data/<list>.js → JSON array → Open entries published,
                            closed or missing ones marked closed (ADR 0011)
@@ -90,3 +91,5 @@ Vercel schedule (daily 06:00 Asia/Riyadh)
   name, logo and a clean apply link; a later run closes entries that left the file.
 - ftn: only co-op and graduate-programme entries are read, each in full once; known ones are
   not read again, and ones that left the list are closed.
+- Neither adds an entry that mentions Tamheer; imported Tamheer listings are deleted and one
+  the admin added by hand is kept.

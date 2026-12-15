@@ -31,6 +31,9 @@ lists with JavaScript, so the page-reading paths (directory, JobPosting, AI) see
 - Retire Telegram channels and careers-ksa.com (`RETIRED_SOURCE_HOSTS`): never read, even if
   configured, and their listings deleted at the start of every run. A listing archived as a
   copy of a deleted one is published again. The Telegram reader is removed.
+- Tamheer (تمهير) programmes are not listed (owner's decision, 2026-12-16): no source adds a
+  listing whose title, organisation or description mentions Tamheer, and imported ones that
+  do are deleted at the start and end of every run. A listing the admin adds by hand stays.
 - RULES.md §2 no longer forbids a public, unauthenticated feed or API of a configured source;
   logging in to a source is still out. This is the owner's decision: the listings are public
   facts about opportunities.

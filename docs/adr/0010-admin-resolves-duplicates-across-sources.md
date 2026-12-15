@@ -15,9 +15,12 @@ listings also have no logo, and an admin could not add or remove one.
 ## Decision
 
 - Likely duplicates are suggested, never merged automatically. `findDuplicatePairs` in
-  `packages/shared` pairs published listings of the same type that share an apply link
-  (tracking parameters ignored), or whose organisation matches (Arabic spelling variants
-  folded; or the same own careers site) with a similar title or the same deadline.
+  `packages/shared` pairs published listings of the same type on two checks only (revised
+  2026-12-16, when titles and deadlines proved too noisy across three sources): the apply
+  links match (tracking parameters ignored), or the organisation names resemble each other
+  (Arabic spelling variants folded, generic words ignored, a bracketed name counted as an
+  alias, or the same own careers site). Names sharing only a sector word, or of different
+  kinds (a company and an authority), are not paired.
 - The admin decides on *Manage listings*: keep one, and the other is archived with
   `duplicateOf` set and hands over a logo, apply link or deadline the kept one lacks; or mark
   the pair as different (`notDuplicateOf`), and it is not suggested again.

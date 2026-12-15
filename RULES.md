@@ -22,6 +22,7 @@ Not built, not planned, not "nice to have later" in this course:
 - student or visitor accounts, saved lists, or an application tracker (ADR 0007)
 - scraping beyond the configured daily sources: public pages only, once a day, honouring
   `robots.txt` (ADR 0005, 0006)
+- Tamheer (تمهير) on-the-job training programmes: imported ones are removed (ADR 0011)
 - logging in to any source site. Reading a site's public, unauthenticated data feed or API
   is allowed for the configured sources (owner's decision, ADR 0011)
 - applying to opportunities from inside Talea

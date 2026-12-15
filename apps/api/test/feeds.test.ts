@@ -144,6 +144,8 @@ describe('3atabah.com import', () => {
     expect(doolab!.description.length).toBeGreaterThanOrEqual(20);
 
     expect(await prisma.listing.findFirst({ where: { organisation: { in: ['شركة سابقة', 'شركة متأخرة'] } } })).toBeNull();
+    // Mentions Tamheer: never added.
+    expect(await prisma.listing.findFirst({ where: { organisation: 'ميسر' } })).toBeNull();
   });
 
   it('reads graduate programmes from the gdp file', async () => {
@@ -170,7 +172,7 @@ describe('ftn.sa import', () => {
   it('publishes its co-op and graduate programmes only, reading each one once', async () => {
     const summary = await runSource(FTN_PAGE, adminId);
     expect(summary).toMatchObject({ ok: true, error: null, found: 3, published: 2 });
-    // Jobs, events and the one already past its deadline are never fetched in full.
+    // Jobs, events, Tamheer and the one already past its deadline are never fetched in full.
     expect(ftnDetailFetches.sort()).toEqual([10570, 10574]);
 
     expect(await prisma.listing.findUnique({ where: { sourceKey: 'ftn.sa/10574' } })).toMatchObject({
@@ -199,5 +201,24 @@ describe('ftn.sa import', () => {
     expect(ftnDetailFetches).toEqual([]);
     expect(await prisma.listing.findUnique({ where: { sourceKey: 'ftn.sa/10574' } })).toMatchObject({ registrationClosed: true });
     ftnItems = FTN_ITEMS;
+  });
+});
+
+describe('excluded programmes', () => {
+  it('removes imported Tamheer listings and keeps one the admin added by hand', async () => {
+    const base = { type: 'coop', city: 'Riyadh', description: 'Training placement for students in Riyadh.', isActive: true };
+    await prisma.listing.create({
+      data: { ...base, title: 'HR Trainee – Tamheer Program', organisation: 'Chalhoub', dedupeKey: 'tamheer-1', sourceKey: 'ftn.sa/1', sourceUrl: 'https://ftn.sa/opportunity/1' },
+    });
+    await prisma.listing.create({
+      data: { ...base, title: 'تدريب تعاوني', organisation: 'زد', description: 'تدريب تعاوني وتطوعي وبرنامج تمهير.', dedupeKey: 'tamheer-2', sourceKey: '3atabah.com/coop/x', sourceUrl: 'https://3atabah.com/coop' },
+    });
+    const byHand = await prisma.listing.create({ data: { ...base, title: 'Tamheer by the admin', organisation: 'Admin Co', dedupeKey: 'tamheer-3' } });
+
+    const { removeExcludedListings, mentionsExcluded } = await import('../src/services/sources.js');
+    expect(mentionsExcluded('Content Trainee – TAMHEER Program')).toBe(true);
+    expect(mentionsExcluded('برنامج التدريب التعاوني')).toBe(false);
+    expect(await removeExcludedListings()).toBe(2);
+    expect(await prisma.listing.findUnique({ where: { id: byHand.id } })).not.toBeNull();
   });
 });

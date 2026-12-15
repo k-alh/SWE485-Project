@@ -1,11 +1,17 @@
 /**
- * Likely duplicates: the same opportunity imported from two sources (or added by hand
- * and imported later) under slightly different titles or links. These are suggestions
- * for the admin, who keeps one or marks the pair as different; nothing is merged
- * automatically.
+ * Likely duplicates: the same opportunity reaching Talea from two sources (or added by hand
+ * and imported later). Two checks only:
+ *
+ * - the apply links match (tracking parameters, "www" and a trailing slash ignored), or
+ * - the organisation names resemble each other (spelling variants folded, generic words
+ *   such as "شركة" or "Company" ignored, a name in brackets counted as another name for it,
+ *   or both apply links on the organisation's own careers site).
+ *
+ * A co-op and a graduate programme are never paired. These are suggestions for the admin,
+ * who keeps one or marks the pair as different; nothing is merged automatically.
  */
 
-export type DuplicateReason = 'same_link' | 'similar_title' | 'same_deadline';
+export type DuplicateReason = 'same_link' | 'same_organisation';
 
 export interface DuplicateCandidateInput {
   id: string;
@@ -22,30 +28,49 @@ export interface DuplicateCandidateInput {
 }
 
 export interface DuplicatePair {
-  /** The older listing of the two, so a pair always reads the same way round. */
+  /** The earlier listing of the two in the list given, so a pair always reads the same way round. */
   a: string;
   b: string;
   reasons: DuplicateReason[];
 }
 
+// The kind of organisation. Two names of different kinds (a company and an authority, a
+// ministry and an academy) are never the same organisation, whatever else they share.
+const ORG_KINDS: Record<string, string> = {
+  شركه: 'company', مجموعه: 'company', قابضه: 'company', company: 'company', group: 'company',
+  holding: 'company', holdings: 'company', corporation: 'company', corp: 'company',
+  هيئه: 'authority', authority: 'authority', وزاره: 'ministry', ministry: 'ministry',
+  مركز: 'centre', center: 'centre', centre: 'centre', بنك: 'bank', مصرف: 'bank', bank: 'bank',
+  جامعه: 'university', university: 'university', مستشفي: 'hospital', hospital: 'hospital',
+  اكاديميه: 'academy', academy: 'academy', جمعيه: 'association', association: 'association',
+  غرفه: 'chamber', chamber: 'chamber', ديوان: 'court', court: 'court', مؤسسه: 'institution',
+};
+
+// Words that say nothing about which organisation it is.
 const ORG_STOPWORDS = new Set([
-  'شركه', 'مؤسسه', 'مجموعه', 'company', 'co', 'ltd', 'inc', 'llc', 'group', 'the', 'of', 'and',
+  'عامه', 'عام', 'سعوديه', 'سعودي', 'عربيه', 'المملكه', 'مملكه', 'وطنيه', 'وطني', 'محدوده', 'لل', 'و',
+  'co', 'ltd', 'limited', 'inc', 'llc', 'the', 'of', 'and', 'for', 'saudi', 'arabia', 'arabian', 'ksa',
+  'general', 'national',
 ]);
 
-// Words every co-op or graduate-program title shares: they say nothing about which one it is.
-const TITLE_STOPWORDS = new Set([
-  'برنامج', 'برامج', 'تدريب', 'التدريب', 'تعاوني', 'تعاونيه', 'تطوير', 'خريجين', 'خريجي', 'حديثي',
-  'تخرج', 'طلاب', 'طالبات', 'طلبه', 'جامعات', 'جامعيين', 'فرصه', 'فرص', 'في', 'من', 'الى', 'على',
-  'program', 'programme', 'coop', 'co', 'op', 'cooperative', 'internship', 'intern', 'training',
-  'graduate', 'graduates', 'development', 'gdp', 'students', 'student', 'for', 'the', 'and', 'of',
-  'in', 'at', 'to',
+// Sector words many organisations share: alone they never make two names the same one.
+const SECTOR_WORDS = new Set([
+  'ماليه', 'مالي', 'مياه', 'طاقه', 'تقنيه', 'تقنيات', 'صحيه', 'صحي', 'تعليم', 'تعليميه', 'استثمار',
+  'اتصالات', 'خدمات', 'رقميه', 'اعمال', 'تطوير', 'ابتكار', 'بيانات', 'نقل', 'سياحه', 'زراعه', 'صناعه',
+  'ثقافه', 'رياضه', 'تجاره', 'عقار', 'عقاريه', 'هندسه', 'هندسيه', 'مقاولات', 'حلول', 'انظمه', 'دوليه',
+  'عالميه', 'ملك', 'بيئه', 'كهرباء', 'نفط', 'غاز', 'طبيه', 'طبي', 'اعلام', 'تسويق', 'امن', 'سيبراني',
+  'finance', 'financial', 'capital', 'investment', 'investments', 'energy', 'health', 'healthcare',
+  'technology', 'technologies', 'tech', 'solutions', 'services', 'digital', 'international', 'global',
+  'water', 'power', 'electric', 'electricity', 'medical', 'engineering', 'consulting', 'trading',
 ]);
 
 // Hosts many organisations share, so a matching host says nothing about the organisation.
 const SHARED_HOSTS = [
-  'forms.gle', 'docs.google.com', 'forms.office.com', 'linkedin.com', 'lnkd.in', 'bit.ly',
-  't.me', 'twitter.com', 'x.com', 'instagram.com', 'siham.sa', 'careers-ksa.com', 'tinyurl.com',
-  'jobs.sa', 'taqat.sa', 'jadarat.sa',
+  'forms.gle', 'docs.google.com', 'forms.office.com', 'forms.cloud.microsoft', 'linkedin.com', 'lnkd.in',
+  'bit.ly', 't.me', 'twitter.com', 'x.com', 'instagram.com', 'siham.sa', 'careers-ksa.com', '3atabah.com',
+  'ftn.sa', 'tinyurl.com', 'jobs.sa', 'taqat.sa', 'jadarat.sa', 'typeform.com', 'notion.site',
+  'workable.com', 'myworkdayjobs.com', 'sapsf.com', 'hr.cloud.sap', 'oraclecloud.com', 'talentera.com',
+  'recruitee.com', 'breezy.hr', 'icims.com', 'paperform.co', 'jisr.net',
 ];
 
 /** Arabic and Latin letters folded so spelling variants compare equal. */
@@ -54,7 +79,7 @@ export function foldText(value: string): string {
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .replace(/ـ/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[آأإٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
     .replace(/ؤ/g, 'و')
@@ -72,29 +97,74 @@ function stem(token: string): string {
   return token;
 }
 
-function tokens(value: string, stopwords: Set<string>): Set<string> {
-  const out = new Set<string>();
-  for (const raw of foldText(value).split(' ')) {
-    if (!raw || /^\d+$/.test(raw)) continue; // years and numbers
+/** The words that name the organisation, and the kinds of organisation the name states. */
+function nameParts(name: string): { words: Set<string>; kinds: Set<string> } {
+  const words = new Set<string>();
+  const kinds = new Set<string>();
+  for (const raw of foldText(name).split(' ')) {
+    if (!raw || /^\d+$/.test(raw)) continue;
     const token = stem(raw);
-    if (stopwords.has(raw) || stopwords.has(token)) continue;
-    out.add(token);
+    const kind = ORG_KINDS[raw] ?? ORG_KINDS[token];
+    if (kind) kinds.add(kind);
+    else if (!ORG_STOPWORDS.has(raw) && !ORG_STOPWORDS.has(token)) words.add(token);
   }
-  return out;
+  return { words, kinds };
 }
 
-function overlap(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 && b.size === 0) return 1; // both titles are generic ("Co-op program 2026")
-  if (a.size === 0 || b.size === 0) return 0.7; // one generic, one specific: worth a look
+const distinctive = (words: Set<string>) => [...words].some((word) => word.length >= 3 && !SECTOR_WORDS.has(word));
+
+/** The names an organisation goes by: "هيئة كفاءة الإنفاق (EXPRO)" is also "EXPRO". */
+function organisationNames(organisation: string): string[] {
+  const inBrackets = [...organisation.matchAll(/\(([^)]+)\)/g)].map((match) => match[1]!);
+  const outside = organisation.replace(/\([^)]*\)/g, ' ');
+  return [outside, ...inBrackets, ...outside.split('|')].map((name) => name.trim()).filter((name) => name.length >= 2);
+}
+
+/** Share of two-letter pieces two strings have in common (Dice coefficient), 0 to 1. */
+function letterSimilarity(a: string, b: string): number {
+  const pairs = (value: string) => {
+    const compact = value.replace(/\s+/g, '');
+    const out = new Map<string, number>();
+    for (let i = 0; i < compact.length - 1; i += 1) {
+      const pair = compact.slice(i, i + 2);
+      out.set(pair, (out.get(pair) ?? 0) + 1);
+    }
+    return out;
+  };
+  const left = pairs(a);
+  const right = pairs(b);
+  let total = 0;
   let shared = 0;
-  for (const token of a) if (b.has(token)) shared += 1;
-  return shared / Math.min(a.size, b.size);
+  for (const count of left.values()) total += count;
+  for (const count of right.values()) total += count;
+  for (const [pair, count] of left) shared += Math.min(count, right.get(pair) ?? 0);
+  return total === 0 ? 0 : (2 * shared) / total;
+}
+
+/** True when two organisation names are the same organisation written differently. */
+export function organisationsResemble(a: string, b: string): boolean {
+  for (const left of organisationNames(a)) {
+    for (const right of organisationNames(b)) {
+      const partsA = nameParts(left);
+      const partsB = nameParts(right);
+      if (!distinctive(partsA.words) || !distinctive(partsB.words)) continue;
+      // A company and an authority are different organisations, even with a word in common.
+      if (partsA.kinds.size > 0 && partsB.kinds.size > 0 && ![...partsA.kinds].some((kind) => partsB.kinds.has(kind))) continue;
+      const [small, large] = partsA.words.size <= partsB.words.size ? [partsA.words, partsB.words] : [partsB.words, partsA.words];
+      // "أرامكو" and "أرامكو السعودية"; "النهدي" and "شركة النهدي الطبية".
+      if (distinctive(small) && [...small].every((word) => large.has(word))) return true;
+      // Small spelling differences: "الماجد للعود" and "الماجد العود".
+      if (letterSimilarity([...partsA.words].join(' '), [...partsB.words].join(' ')) >= 0.85) return true;
+    }
+  }
+  return false;
 }
 
 /** A link without scheme, www, tracking parameters, fragment or trailing slash. */
 export function comparableLink(url: string): string | null {
   try {
     const parsed = new URL(url);
+    if (parsed.protocol === 'mailto:') return `mailto:${parsed.pathname.toLowerCase()}`;
     for (const key of [...parsed.searchParams.keys()]) {
       if (/^(utm_|fbclid|gclid|ref$|source$)/i.test(key)) parsed.searchParams.delete(key);
     }
@@ -109,69 +179,37 @@ function ownHost(url: string | null): string | null {
   if (!url) return null;
   try {
     const host = new URL(url).host.replace(/^www\./, '').toLowerCase();
+    if (!host) return null;
     return SHARED_HOSTS.some((shared) => host === shared || host.endsWith(`.${shared}`)) ? null : host;
   } catch {
     return null;
   }
 }
 
-function sameOrganisation(a: DuplicateCandidateInput, b: DuplicateCandidateInput): boolean {
-  const left = tokens(a.organisation, ORG_STOPWORDS);
-  const right = tokens(b.organisation, ORG_STOPWORDS);
-  if (left.size > 0 && right.size > 0) {
-    let shared = 0;
-    for (const token of left) if (right.has(token)) shared += 1;
-    // "أرامكو" and "أرامكو السعودية" are the same organisation.
-    if (shared === Math.min(left.size, right.size)) return true;
-  }
-  // Different spellings (Arabic and English) but the same careers site.
-  const hostA = ownHost(a.applyUrl);
-  return hostA !== null && hostA === ownHost(b.applyUrl);
-}
-
 /**
  * Pairs of published listings that look like the same opportunity. Archived listings,
  * listings already resolved as copies, and pairs the admin marked as different are left out.
  */
-export function findDuplicatePairs(
-  listings: readonly DuplicateCandidateInput[],
-  options: { titleThreshold?: number } = {},
-): DuplicatePair[] {
-  const threshold = options.titleThreshold ?? 0.6;
+export function findDuplicatePairs(listings: readonly DuplicateCandidateInput[]): DuplicatePair[] {
   const live = listings.filter((listing) => listing.isActive && !listing.duplicateOf);
-  const titleTokens = new Map(
-    live.map((listing) => {
-      // The organisation's own name inside a title ("Aramco co-op program") is not a difference.
-      const orgWords = tokens(listing.organisation, ORG_STOPWORDS);
-      const words = tokens(listing.title, TITLE_STOPWORDS);
-      for (const word of orgWords) words.delete(word);
-      return [listing.id, words] as const;
-    }),
-  );
+  const links = new Map(live.map((listing) => [listing.id, listing.applyUrl ? comparableLink(listing.applyUrl) : null]));
 
   const pairs: DuplicatePair[] = [];
   for (let i = 0; i < live.length; i += 1) {
     for (let j = i + 1; j < live.length; j += 1) {
       const a = live[i]!;
       const b = live[j]!;
+      if (a.type !== b.type) continue;
       if (a.notDuplicateOf?.includes(b.id) || b.notDuplicateOf?.includes(a.id)) continue;
 
-      const sameType = a.type === b.type;
-      const titleScore = overlap(titleTokens.get(a.id)!, titleTokens.get(b.id)!);
-      const linkA = a.applyUrl ? comparableLink(a.applyUrl) : null;
-      const sameLink = linkA !== null && b.applyUrl !== null && linkA === comparableLink(b.applyUrl);
-      const org = sameOrganisation(a, b);
-
-      // One careers page often hosts both a co-op and a graduate programme, so a co-op and
-      // a graduate listing are never the same opportunity, whatever else they share.
-      if (!sameType) continue;
       const reasons: DuplicateReason[] = [];
-      if (sameLink) reasons.push('same_link');
-      if (org && titleScore >= threshold) reasons.push('similar_title');
-      if (org && a.deadline !== null && a.deadline === b.deadline) reasons.push('same_deadline');
-      if (reasons.length === 0) continue;
-
-      pairs.push({ a: a.id, b: b.id, reasons });
+      const linkA = links.get(a.id);
+      if (linkA && linkA === links.get(b.id)) reasons.push('same_link');
+      const hostA = ownHost(a.applyUrl);
+      if (organisationsResemble(a.organisation, b.organisation) || (hostA !== null && hostA === ownHost(b.applyUrl))) {
+        reasons.push('same_organisation');
+      }
+      if (reasons.length > 0) pairs.push({ a: a.id, b: b.id, reasons });
     }
   }
   return pairs;
