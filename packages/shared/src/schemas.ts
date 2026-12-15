@@ -41,7 +41,27 @@ export const listingInputSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-export const listingPatchSchema = listingInputSchema.partial();
+/** Logo uploads: small raster images only (an SVG can carry script). */
+export const LOGO_MAX_BYTES = 300 * 1024;
+export const LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+export const logoUploadSchema = z.object({
+  type: z.enum(LOGO_MIME_TYPES),
+  /** Base64 of the image bytes, at most LOGO_MAX_BYTES once decoded. */
+  data: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'The logo must be base64.')
+    .max(Math.ceil(LOGO_MAX_BYTES / 3) * 4, 'The logo is larger than 300 KB.'),
+});
+
+export const listingPatchSchema = listingInputSchema.partial().extend({
+  /** A new logo, or null to remove the current one. */
+  logo: z.union([logoUploadSchema, z.null()]).optional(),
+  /** Archive this listing as a copy of that one, filling what that one lacks. */
+  mergeInto: z.string().trim().min(1).optional(),
+  /** Record that this listing and that one are different opportunities. */
+  notDuplicateOf: z.string().trim().min(1).optional(),
+});
 
 export const listingQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -109,6 +129,7 @@ export const cvReviewRequestSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ListingInput = z.infer<typeof listingInputSchema>;
 export type ListingPatch = z.infer<typeof listingPatchSchema>;
+export type LogoUpload = z.infer<typeof logoUploadSchema>;
 export type ListingQuery = z.infer<typeof listingQuerySchema>;
 export type ExtractionRequest = z.infer<typeof extractionRequestSchema>;
 export type AssistantMessage = z.infer<typeof assistantMessageSchema>;

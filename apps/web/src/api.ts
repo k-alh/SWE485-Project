@@ -9,6 +9,7 @@ import type {
   ListingDto,
   ListingInput,
   PublicUser,
+  ListingPatch,
 } from '@talea/shared';
 import { translateMessage } from './lib/ar.js';
 
@@ -100,7 +101,7 @@ export const api = {
       body: JSON.stringify({ ...listing, ...(draftId ? { draftId } : {}) }),
     }),
 
-  adminUpdateListing: (id: string, patch: Partial<ListingInput>) =>
+  adminUpdateListing: (id: string, patch: ListingPatch) =>
     request<{ listing: ListingDto }>(`/admin/listings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),

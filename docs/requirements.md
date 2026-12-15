@@ -114,6 +114,24 @@ clear error. The CV is never stored.
 
 *Acceptance*: see `specs/assistant/SPEC.md`.
 
+### FR-14 — Listing logos
+
+On *Manage listings* each listing shows its organisation's logo, or its initial. The admin
+uploads, replaces or removes a logo from the listing's edit panel; it then shows to students
+on the card and the listing page. Only PNG, JPEG or WebP images of at most 300 KB are kept,
+and a removed logo is not brought back by the daily check.
+
+*Acceptance*: see `specs/catalogue/SPEC.md`.
+
+### FR-15 — Duplicates across sources
+
+When the same opportunity is published from two sources, *Manage listings* suggests the pair
+with its reasons. The admin keeps one, and the other is archived as its copy and passes on
+what the kept one lacks; or the admin marks the pair as different, and it is not suggested
+again. Nothing is merged without the admin.
+
+*Acceptance*: see `specs/catalogue/SPEC.md`.
+
 ## Non-functional
 
 ### NFR-1 — Credential handling

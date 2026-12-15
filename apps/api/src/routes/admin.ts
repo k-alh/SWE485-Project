@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '../../generated/prisma/index.js';
 import { z } from 'zod';
 import {
+  LOGO_MAX_BYTES,
   buildDedupeKey,
   deadlineStatus,
   extractionRequestSchema,
@@ -11,11 +12,14 @@ import {
 import type { ExtractionHoldReason, ExtractionOutcomeDto } from '@talea/shared';
 import { requireAdmin } from '../auth.js';
 import { prisma } from '../db.js';
-import { conflict, notFound } from '../errors.js';
+import { badRequest, conflict, notFound } from '../errors.js';
 import { FALLBACK_PROVIDER, extractListing } from '../services/extractor.js';
 import type { ExtractionResult } from '../services/extractor.js';
 import {
   deadlineToDate,
+  REMOVED_LOGO,
+  decodeLogo,
+  toAdminListingDto,
   toListingDto,
 } from '../services/listings.js';
 
@@ -115,10 +119,65 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const existing = await prisma.listing.findUnique({ where: { id } });
     if (!existing) throw notFound('That listing does not exist.');
 
-    const title = patch.title ?? existing.title;
-    const organisation = patch.organisation ?? existing.organisation;
-    const deadline = patch.deadline !== undefined ? deadlineToDate(patch.deadline) : existing.deadline;
+    const { mergeInto, notDuplicateOf, logo, ...fields } = patch;
+    const decisions = [mergeInto, notDuplicateOf].filter((value) => value !== undefined).length;
+    if (decisions > 0 && (decisions > 1 || logo !== undefined || Object.keys(fields).length > 0)) {
+      throw badRequest('A duplicate decision is sent on its own.');
+    }
+
+    // Duplicate resolved: this listing is the copy. It is archived and points at the one
+    // kept, which takes over anything it lacks. The daily check never re-publishes an
+    // archived listing, so the copy stays out of the catalogue.
+    if (mergeInto !== undefined) {
+      if (mergeInto === id) throw badRequest('A listing cannot be a copy of itself.');
+      const kept = await prisma.listing.findUnique({ where: { id: mergeInto } });
+      if (!kept) throw notFound('The listing to keep does not exist.');
+      const [copy] = await prisma.$transaction([
+        // The copy gives up its duplicate-blocking key, which the kept listing may now need.
+        prisma.listing.update({
+          where: { id },
+          data: { isActive: false, duplicateOf: kept.id, dedupeKey: `copy:${id}:${existing.dedupeKey}`.slice(0, 1000) },
+        }),
+        prisma.listing.update({
+          where: { id: kept.id },
+          data: {
+            ...(!kept.logoType && existing.logoData && existing.logoType ? { logoData: existing.logoData, logoType: existing.logoType } : {}),
+            ...(!kept.applyUrl && existing.applyUrl ? { applyUrl: existing.applyUrl } : {}),
+            ...(!kept.deadline && existing.deadline && !kept.registrationClosed
+              ? { deadline: existing.deadline, dedupeKey: buildDedupeKey(kept.organisation, kept.title, existing.deadline) }
+              : {}),
+            ...(kept.duplicateOf === id ? { duplicateOf: null, isActive: true } : {}),
+          },
+        }),
+      ]);
+      return { listing: toAdminListingDto(copy) };
+    }
+
+    // Not the same opportunity: remembered on this listing so the pair is not suggested again.
+    if (notDuplicateOf !== undefined) {
+      if (notDuplicateOf === id) throw badRequest('A listing is always the same as itself.');
+      const other = await prisma.listing.findUnique({ where: { id: notDuplicateOf }, select: { id: true } });
+      if (!other) throw notFound('The other listing does not exist.');
+      const listing = existing.notDuplicateOf.includes(other.id)
+        ? existing
+        : await prisma.listing.update({ where: { id }, data: { notDuplicateOf: { push: other.id } } });
+      return { listing: toAdminListingDto(listing) };
+    }
+
+    let logoData: Prisma.ListingUpdateInput = {};
+    // A removed logo keeps a marker, so the daily check does not fetch the source's logo again.
+    if (logo === null) logoData = { logoData: null, logoType: REMOVED_LOGO };
+    if (logo) {
+      const bytes = decodeLogo(logo, LOGO_MAX_BYTES);
+      if (!bytes) throw badRequest('The logo must be a PNG, JPEG or WebP image of at most 300 KB.');
+      logoData = { logoData: bytes, logoType: logo.type };
+    }
+
+    const title = fields.title ?? existing.title;
+    const organisation = fields.organisation ?? existing.organisation;
+    const deadline = fields.deadline !== undefined ? deadlineToDate(fields.deadline) : existing.deadline;
     const key = buildDedupeKey(organisation, title, deadline);
+    const isActive = fields.isActive ?? existing.isActive;
 
     try {
       const listing = await prisma.listing.update({
@@ -128,13 +187,16 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           organisation,
           deadline,
           dedupeKey: key,
-          type: patch.type ?? existing.type,
-          city: patch.city ?? existing.city,
-          description: patch.description ?? existing.description,
-          isActive: patch.isActive ?? existing.isActive,
+          type: fields.type ?? existing.type,
+          city: fields.city ?? existing.city,
+          description: fields.description ?? existing.description,
+          isActive,
+          // Publishing an archived copy again means it was not a copy after all.
+          ...(isActive && existing.duplicateOf ? { duplicateOf: null } : {}),
+          ...logoData,
         },
       });
-      return { listing: toListingDto(listing) };
+      return { listing: toAdminListingDto(listing) };
     } catch (error) {
       if (isUniqueViolation(error)) throw await duplicateConflict(key);
       throw error;

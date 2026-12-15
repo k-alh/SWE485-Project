@@ -1,5 +1,6 @@
 export * from './domain.js';
 export * from './schemas.js';
+export * from './duplicates.js';
 
 import type { ListingType, UserRole } from './domain.js';
 
@@ -10,6 +11,15 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
+}
+
+export interface ListingAdminInfo {
+  /** Host of the page the daily check read it from, or null when an admin added it. */
+  source: string | null;
+  /** The listing this one was archived as a copy of. */
+  duplicateOf: string | null;
+  /** Listings the admin marked as a different opportunity. */
+  notDuplicateOf: string[];
 }
 
 export interface ListingDto {
@@ -30,6 +40,8 @@ export interface ListingDto {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Only in an admin's request with includeArchived: where it came from and duplicate decisions. */
+  admin?: ListingAdminInfo;
 }
 
 export interface ExtractionDraftDto {

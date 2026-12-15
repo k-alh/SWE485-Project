@@ -2,8 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ListingDto, ListingInput } from '@talea/shared';
 import { api } from '../api.js';
 import { DeadlinePill } from '../components/DeadlinePill.js';
+import { DuplicatesPanel } from '../components/DuplicatesPanel.js';
+import { ListingLogo } from '../components/ListingLogo.js';
+import { LogoEditor } from '../components/LogoEditor.js';
 import { ListingForm, toFormValues } from '../components/ListingForm.js';
 import { cityLabel, formatDate } from '../lib/ar.js';
+import { sourceName } from '../lib/logo.js';
 
 export function ListingsPage() {
   const [listings, setListings] = useState<ListingDto[]>([]);
@@ -79,6 +83,13 @@ export function ListingsPage() {
               إلغاء
             </button>
           </div>
+          <LogoEditor
+            listing={editing}
+            onChange={(updated) => {
+              setEditing(updated);
+              void refreshListings();
+            }}
+          />
           <ListingForm
             key={editing.id}
             initial={toFormValues(editing)}
@@ -89,6 +100,8 @@ export function ListingsPage() {
           />
         </section>
       )}
+
+      {!listingsLoading && <DuplicatesPanel listings={listings} onResolved={refreshListings} />}
 
       <section aria-labelledby="all-listings-title">
         <div className="results-line">
@@ -117,6 +130,9 @@ export function ListingsPage() {
           <table className="table">
             <thead>
               <tr>
+                <th scope="col">
+                  <span className="visually-hidden">الشعار</span>
+                </th>
                 <th scope="col">الفرصة</th>
                 <th scope="col">آخر موعد</th>
                 <th scope="col">الحالة</th>
@@ -128,11 +144,18 @@ export function ListingsPage() {
             <tbody>
               {listings.map((listing) => (
                 <tr key={listing.id}>
+                  <td className="table__logo">
+                    <ListingLogo logoUrl={listing.logoUrl} organisation={listing.organisation} size={40} />
+                  </td>
                   <td>
                     <div className="table__title" dir="auto">{listing.title}</div>
                     <div className="table__sub">
                       <span dir="auto">{listing.organisation}</span>
                       {listing.city ? ` · ${cityLabel(listing.city)}` : ''}
+                    </div>
+                    <div className="table__sub">
+                      المصدر: <bdi>{sourceName(listing.admin?.source)}</bdi>
+                      {listing.admin?.duplicateOf ? ' · مؤرشفة كنسخة مكررة' : ''}
                     </div>
                   </td>
                   <td>
