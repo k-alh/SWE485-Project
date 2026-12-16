@@ -135,22 +135,10 @@ drift. The API is the only place that enforces them.
 
 Once a day (06:00 Riyadh, set in `vercel.json` under `schedules`) Vercel calls
 `/api/cron/sources`; every deploy runs it once too, and admins can run it with **فحص الآن**.
-The default sources are siham.sa/coop, 3atabah.com/coop, 3atabah.com/gdp and
-ftn.sa/opportunities (override with `LISTING_SOURCES`). Different sites are checked at the
+ Different sites are checked at the
 same time, pages on one site one after another, honouring `robots.txt`.
 
-- **siham.sa** (a CO-OP directory: organisation cards with a detail page each) is read field
-  by field: organisation, logo (downloaded and served by Talea), city, deadline,
-  registration state, the official application link and the introduction. No AI is needed.
-- **3atabah.com** serves each list as a data file (`/data/coop.js`, `/data/gdp.js`, one JSON
-  array), read as JSON and never run. Entries marked Open are published with the Arabic name
-  of the organisation, the city, the description and majors, the logo, the apply link (an
-  email address becomes an email link) and a closing date when the entry states one.
-- **ftn.sa** loads its listings from its API (`api.ftn.sa`). Only its co-op («تدريب / تدريب
-  تعاوني») and graduate-programme («برامج حديثي تخرّج») categories are read; jobs, events and
-  the rest are not. Each new one is read in full once, at most 80 a run, so a first import
-  fills over a few days. The organisation comes from the title ("… at Parsons (Riyadh)",
-  «… في المؤسسة العامة …») or from the apply link's site.
+
 - **Job boards** whose pages carry schema.org `JobPosting` data, and **any other page** (read
   by the AI), can be added through `LISTING_SOURCES`.
 
